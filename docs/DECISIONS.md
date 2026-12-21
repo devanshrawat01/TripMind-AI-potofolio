@@ -12,3 +12,5 @@ One-line log of autonomous decisions made during the build.
 - **2026-12-21 | Phase E**: Avoiding hotlinked external photos; using curated CSS gradients and minimalist inline SVG illustrations for destination cards and empty states.
 - **2026-12-21 | Phase E**: Using `jspdf` + `jspdf-autotable` for reliable client-side PDF itinerary export (free, works offline, crisp tables).
 - **2026-12-21 | Phase E**: Using `recharts` for the Budget breakdown chart (lightweight, responsive, React-native).
+- **2026-12-21 | Phase E**: Pinned `"overrides": { "rollup": "npm:@rollup/wasm-node@4.30.1" }` in `frontend/package.json` because Windows Smart App Control blocked the native `rollup-win32-x64-msvc.node` binary; WASM Rollup makes both Vitest and Vite production builds pass cleanly.
+- **2026-12-21 | Phase F**: Kept `jspdf@2` and `react-router-dom@6` as documented audit items rather than running breaking `--force` upgrades mid-build; recorded exact findings in `docs/SECURITY.md`.

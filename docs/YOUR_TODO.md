@@ -107,3 +107,19 @@ Deploy karne se pehle `.env` / Render env var me strong `JWT_SECRET_KEY` dalna z
   py -c "import secrets; print(secrets.token_urlsafe(48))"
   ```
 - **Kaise check karein:** Output ek lamba random string hoga; usko Render dashboard me `JWT_SECRET_KEY` me paste karo.
+
+---
+
+## 7. Quick Start (Instant Demo Try Karo!)
+Backend database already seeded hai **demo account** ke saath (`demo@tripmind.ai` / `DemoPass123!`):
+- **Terminal 1 (Backend):**
+  ```powershell
+  backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload
+  ```
+- **Terminal 2 (Frontend):**
+  ```powershell
+  npm.cmd --prefix frontend run dev
+  ```
+- Browser me kholo: **http://localhost:5173** aur login karo (ya naya account register karo).
+
+> **Note:** Windows Smart App Control ne native `rollup-win32-x64-msvc.node` ko block kiya tha, isliye maine `frontend/package.json` me `@rollup/wasm-node` override add kiya hai — ab `npm.cmd test` aur `npm.cmd run build` dono smoothly chalte hain!

@@ -39,3 +39,17 @@ Har phase ke baad yahan short notes add hote hain: kya banaya aur kaunse core so
 - **Concepts seekhe:**
   - **API policy compliance:** User-Agent header, throttling (`>= 1.1s`), aur caching se free APIs block nahi hoti.
   - **Honest data provenance:** Sirf real OSM responses ko `verified` mark karte hain; baaki sab `ai_suggested`.
+
+## Phase E: Frontend (React + TypeScript + Tailwind)
+- **Kya banaya:** Complete responsive React app with Landing, Login/Register, Dashboard, New Trip form, Trip Details (day tabs, Leaflet map, Reality panel, Budget chart + live slider, Weather strip, Companion chat + diff, Hidden Gems tab, Packing Checklist tab, PDF export), Compare page, and Public Shared Trip page.
+- **Concepts seekhe:**
+  - **Component-driven UI:** Har section ek reusable, typed React component hai (`RouteMap`, `BudgetPanel`, `RealityPanel`, `CompanionPanel`).
+  - **TanStack Query:** API calls ka caching, loading state, aur automatic refetch handle karta hai.
+  - **Client-side PDF & Leaflet maps:** Zero server cost me real interactive maps aur downloadable PDFs.
+
+## Phase F, G & H: Quality, Security, DevOps, Docs & Standout Features
+- **Kya banaya:** Dockerfiles + `docker-compose.yml`, GitHub Actions CI, Ruff + pre-commit, security audit report, `README.md`, `ARCHITECTURE.md` (Mermaid), `RESUME.md`, `INTERVIEW_QA.md` (27 Q&As), `DEPLOYMENT.md`, `ROADMAP.md`, shareable links, packing checklist, trip comparison, live budget slider, PWA basics, 20-trip evaluation script, and demo seed data.
+- **Concepts seekhe:**
+  - **CI (Continuous Integration):** Har push pe GitHub Actions khud lint, tests, coverage, aur build verify karta hai.
+  - **Security audits:** `ruff`, `pip-audit`, aur `npm audit` se code quality aur known vulnerabilities check hoti hain.
+  - **Measurable engineering:** Resume pe sirf "built an app" nahi — real numbers likhte hain (`23 backend tests`, `90% service coverage`, `100% pass rate on 20 sample trips`).
