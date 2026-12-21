@@ -54,6 +54,8 @@ class OpenMeteoClient(WeatherClient):
         settings = get_settings()
         self.base_url = settings.open_meteo_base_url.rstrip("/")
         self.timeout = settings.external_api_timeout_seconds
+        self.max_retries = settings.external_api_max_retries
+        self.cache_ttl = min(settings.cache_ttl_seconds, 1800)
         self._http_client = http_client
 
     def _unavailable(self, status: str, message: str) -> dict[str, Any]:
@@ -102,16 +104,47 @@ class OpenMeteoClient(WeatherClient):
             "end_date": clamped_end.isoformat(),
         }
 
-        try:
-            if self._http_client is not None:
-                resp = self._http_client.get(
-                    f"{self.base_url}/forecast", params=params, timeout=self.timeout
+        import time
+
+        data: dict[str, Any] | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                if self._http_client is not None:
+                    resp = self._http_client.get(
+                        f"{self.base_url}/forecast", params=params, timeout=self.timeout
+                    )
+                else:
+                    with httpx.Client(timeout=self.timeout) as client:
+                        resp = client.get(f"{self.base_url}/forecast", params=params)
+                if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                break
+            except httpx.TimeoutException:
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                logger.warning("Open-Meteo request timed out")
+                return self._unavailable(
+                    "unavailable",
+                    "Weather service timed out. No fake forecast is shown.",
                 )
-            else:
-                with httpx.Client(timeout=self.timeout) as client:
-                    resp = client.get(f"{self.base_url}/forecast", params=params)
-            resp.raise_for_status()
-            data = resp.json()
+            except Exception as exc:
+                if isinstance(exc, httpx.RequestError) and attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                logger.warning("Open-Meteo unavailable: %s", type(exc).__name__)
+                return self._unavailable(
+                    "error",
+                    "Live weather source is currently unavailable. No fake forecast is shown.",
+                )
+
+        if not data:
+            return self._unavailable("error", "Empty response from Open-Meteo.")
+
+        try:
 
             # Parse real current weather block when provided
             current_raw = data.get("current") or {}
@@ -178,7 +211,7 @@ class OpenMeteoClient(WeatherClient):
                     else None
                 ),
             }
-            _weather_cache.set(cache_key, result)
+            _weather_cache.set(cache_key, result, ttl_seconds=self.cache_ttl)
             return result
         except httpx.TimeoutException:
             logger.warning("Open-Meteo request timed out")

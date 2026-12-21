@@ -192,3 +192,46 @@ def test_route_and_geocode_and_health_endpoints(api_client: TestClient):
     assert health.status_code == 200
     assert health.json()["routing_provider"] == "osrm"
     assert health.json()["llm_configured"] is True
+
+
+def test_overpass_mirror_failover_and_name_en():
+    from app.services.places import OSMPlacesClient, _poi_cache
+
+    _poi_cache.clear()
+    seen_urls: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(req.url))
+        if len(seen_urls) == 1:
+            return httpx.Response(502, text="at capacity")
+        if len(seen_urls) == 2:
+            # Simulate HTML error page returned with HTTP 200
+            return httpx.Response(200, text="<html><body>busy</body></html>")
+        return httpx.Response(
+            200,
+            json={
+                "elements": [
+                    {
+                        "id": 999,
+                        "lat": 26.9117,
+                        "lon": 75.8195,
+                        "tags": {"name": "एल्बर्ट हॉल", "name:en": "Albert Hall", "tourism": "museum"},
+                    }
+                ]
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as fake_http:
+        osm = OSMPlacesClient(http_client=fake_http, throttle=False)
+        osm.overpass_urls = [
+            "https://primary.invalid/api/interpreter",
+            "https://html-mirror.invalid/api/interpreter",
+            "https://working-mirror.invalid/api/interpreter",
+        ]
+        pois = osm.search_pois(26.9124, 75.7873, limit=5)
+
+    assert len(seen_urls) == 3
+    assert len(pois) == 1
+    assert pois[0]["name"] == "Albert Hall"
+    assert pois[0]["source"] == "verified"
+    assert pois[0]["provider_endpoint"] == "https://working-mirror.invalid/api/interpreter"

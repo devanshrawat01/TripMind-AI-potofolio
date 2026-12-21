@@ -67,15 +67,29 @@ class Settings(BaseSettings):
     geocoding_api_key: str = ""
     nominatim_base_url: str = "https://nominatim.openstreetmap.org"
     overpass_base_url: str = "https://overpass-api.de/api/interpreter"
+    overpass_fallback_urls: str = (
+        "https://overpass.openstreetmap.fr/api/interpreter,"
+        "https://overpass.kumi.systems/api/interpreter"
+    )
     geo_user_agent: str = "TripMindAI/1.1 (portfolio-travel-planner; contact: admin@tripmind.local)"
 
     # Real Road Routing (OSRM)
     osrm_base_url: str = "https://router.project-osrm.org"
 
     external_api_timeout_seconds: float = 12.0
+    external_api_max_retries: int = 1
     cache_ttl_seconds: int = 3600
 
     demo_mode: bool = False
+
+    @property
+    def overpass_url_list(self) -> list[str]:
+        urls = [self.overpass_base_url.strip()]
+        for u in self.overpass_fallback_urls.split(","):
+            cleaned = u.strip()
+            if cleaned and cleaned not in urls:
+                urls.append(cleaned)
+        return [u for u in urls if u]
 
     @property
     def effective_gemini_api_key(self) -> str:

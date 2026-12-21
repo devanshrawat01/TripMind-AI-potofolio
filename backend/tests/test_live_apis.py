@@ -1,10 +1,10 @@
 """LIVE external API verification tests.
 
 Run explicitly (never in default mocked test suite):
-    backend\\.venv\\Scripts\\python.exe -m pytest -m live -v
+    backend\\.venv\\Scripts\\python.exe -m pytest -m live -v -s
 
-Each test calls a REAL external provider over the internet. Gemini is skipped
-cleanly if GEMINI_API_KEY is not configured.
+Every passing test calls a REAL external API with NO mocks or fakes.
+Gemini is marked skipped cleanly if GEMINI_API_KEY is not configured.
 """
 
 from __future__ import annotations
@@ -22,53 +22,83 @@ from app.services.weather import OpenMeteoClient, _weather_cache
 
 
 @pytest.mark.live
-def test_live_open_meteo_weather():
+def test_live_open_meteo_current_and_forecast():
     _weather_cache.clear()
     today = date.today()
-    end = today + timedelta(days=2)
+    end = today + timedelta(days=3)
     res = OpenMeteoClient().get_daily_forecast(26.9124, 75.7873, today, end)
     assert res["available"] is True, res.get("message")
     assert res["source"] == "open-meteo"
+    assert res["status"] == "available"
     assert res["current"] is not None
     assert "temperature_c" in res["current"]
-    assert len(res["days"]) >= 2
+    assert "wind_speed_kmh" in res["current"]
+    assert len(res["days"]) >= 3
     assert res["last_updated"] is not None
+
+    # Out-of-range future date must return unavailable (never fake data)
+    far = today + timedelta(days=60)
+    oos = OpenMeteoClient().get_daily_forecast(26.9124, 75.7873, far, far + timedelta(days=2))
+    assert oos["available"] is False
+    assert oos["status"] == "unavailable"
+    assert oos["days"] == []
+
+    # Invalid coordinates rejected
+    bad = OpenMeteoClient().get_daily_forecast(120.0, 200.0, today, end)
+    assert bad["available"] is False
+    assert bad["status"] == "error"
 
 
 @pytest.mark.live
-def test_live_nominatim_geocoding():
+def test_live_nominatim_multiple_cities_and_ambiguous():
     _geo_cache.clear()
-    candidates = OSMPlacesClient().geocode_candidates("Jaipur, India", limit=3)
-    assert len(candidates) >= 1
-    first = candidates[0]
-    assert first["source"] == "verified"
-    assert 26.0 < first["latitude"] < 28.0
-    assert 74.5 < first["longitude"] < 77.0
+    client = OSMPlacesClient()
+
+    jaipur = client.geocode_candidates("Jaipur, India", limit=2)
+    assert len(jaipur) >= 1
+    assert jaipur[0]["source"] == "verified"
+    assert 26.0 < jaipur[0]["latitude"] < 28.0
+
+    tokyo = client.geocode_candidates("Tokyo, Japan", limit=2)
+    assert len(tokyo) >= 1
+    assert 35.0 < tokyo[0]["latitude"] < 36.5
+
+    # Ambiguous city query should return multiple distinct candidates
+    springfield = client.geocode_candidates("Springfield", limit=5)
+    assert len(springfield) >= 2
+
+    # Invalid nonsense location should return empty list cleanly
+    invalid = client.geocode_candidates("zzzznotarealplace987654321", limit=3)
+    assert invalid == []
+
+
+@pytest.mark.live
+def test_live_overpass_pois_with_mirror_failover():
+    _poi_cache.clear()
+    pois = OSMPlacesClient().search_pois(26.9124, 75.7873, radius_m=3500, limit=6)
+    assert len(pois) >= 1, "No Overpass mirror returned POIs"
+    assert all(p["source"] == "verified" for p in pois)
+    assert all(-90 <= p["latitude"] <= 90 and -180 <= p["longitude"] <= 180 for p in pois)
 
 
 @pytest.mark.live
 def test_live_osrm_road_routing():
     _route_cache.clear()
-    # Hawa Mahal -> Albert Hall Museum, Jaipur
-    stops = [(26.9239, 75.8267), (26.8951, 75.8054)]
+    # Hawa Mahal -> Albert Hall Museum -> Amber Fort (Jaipur)
+    stops = [(26.9239, 75.8267), (26.8951, 75.8054), (26.9855, 75.8513)]
     res = OSRMRoutingClient().get_road_route(stops, profile="driving")
     assert res["available"] is True, res.get("message")
     assert res["distance_type"] == "road"
-    assert res["distance_km"] is not None and res["distance_km"] > 1.0
-    assert res["duration_minutes"] is not None and res["duration_minutes"] >= 1
+    assert res["distance_km"] is not None and res["distance_km"] > 5.0
+    assert res["duration_minutes"] is not None and res["duration_minutes"] >= 5
     assert res["geometry"]["type"] == "LineString"
-    assert len(res["geometry"]["coordinates"]) >= 5
+    assert len(res["geometry"]["coordinates"]) >= 10
+    assert len(res["legs"]) == 2
 
-
-@pytest.mark.live
-def test_live_overpass_pois():
-    _poi_cache.clear()
-    pois = OSMPlacesClient().search_pois(26.9124, 75.7873, radius_m=3000, limit=5)
-    # Overpass public endpoint can occasionally throttle; report clearly if empty
-    assert isinstance(pois, list)
-    if not pois:
-        pytest.skip("Public Overpass returned empty/rate-limited response during this run.")
-    assert all(p["source"] == "verified" for p in pois)
+    # Invalid coordinates rejected cleanly without calling OSRM
+    bad = OSRMRoutingClient().get_road_route([(95.0, 75.0), (26.89, 75.80)])
+    assert bad["available"] is False
+    assert bad["status"] == "error"
 
 
 @pytest.mark.live

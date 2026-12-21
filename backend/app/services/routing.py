@@ -48,6 +48,8 @@ class OSRMRoutingClient(RoutingClient):
         settings = get_settings()
         self.base_url = settings.osrm_base_url.rstrip("/")
         self.timeout = settings.external_api_timeout_seconds
+        self.max_retries = settings.external_api_max_retries
+        self.cache_ttl = settings.cache_ttl_seconds
         self.user_agent = settings.geo_user_agent
         self._http_client = http_client
 
@@ -102,72 +104,85 @@ class OSRMRoutingClient(RoutingClient):
         }
         headers = {"User-Agent": self.user_agent}
 
-        try:
-            if self._http_client is not None:
-                resp = self._http_client.get(
-                    url, params=params, headers=headers, timeout=self.timeout
-                )
-            else:
-                with httpx.Client(timeout=self.timeout) as client:
-                    resp = client.get(url, params=params, headers=headers)
+        import time
 
-            if resp.status_code == 429:
+        for attempt in range(self.max_retries + 1):
+            try:
+                if self._http_client is not None:
+                    resp = self._http_client.get(
+                        url, params=params, headers=headers, timeout=self.timeout
+                    )
+                else:
+                    with httpx.Client(timeout=self.timeout) as client:
+                        resp = client.get(url, params=params, headers=headers)
+
+                if resp.status_code in (429, 500, 502, 503, 504):
+                    if attempt < self.max_retries:
+                        time.sleep(0.5 * (attempt + 1))
+                        continue
+                    return self._unavailable(
+                        "unavailable",
+                        f"OSRM routing returned HTTP {resp.status_code}. Try again shortly.",
+                    )
+                resp.raise_for_status()
+                data = resp.json()
+                if data.get("code") != "Ok" or not data.get("routes"):
+                    return self._unavailable(
+                        "unavailable",
+                        "No drivable road route was found between the selected stops.",
+                    )
+
+                route = data["routes"][0]
+                geom = route.get("geometry")
+                if not geom or geom.get("type") != "LineString" or not geom.get("coordinates"):
+                    return self._unavailable(
+                        "error",
+                        "Routing provider returned an unexpected geometry format.",
+                    )
+
+                distance_km = round(float(route["distance"]) / 1000.0, 2)
+                duration_minutes = max(1, round(float(route["duration"]) / 60.0))
+                legs = [
+                    {
+                        "leg_index": idx,
+                        "distance_km": round(float(leg.get("distance", 0.0)) / 1000.0, 2),
+                        "duration_minutes": max(1, round(float(leg.get("duration", 0.0)) / 60.0)),
+                    }
+                    for idx, leg in enumerate(route.get("legs") or [])
+                ]
+
+                result = {
+                    "status": "available",
+                    "available": True,
+                    "provider": "osrm",
+                    "profile": profile,
+                    "distance_type": "road",
+                    "distance_km": distance_km,
+                    "duration_minutes": duration_minutes,
+                    "geometry": geom,
+                    "legs": legs,
+                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                    "message": None,
+                    "attribution": "Road routing © OSRM / OpenStreetMap contributors",
+                }
+                _route_cache.set(cache_key, result, ttl_seconds=self.cache_ttl)
+                return result
+            except httpx.TimeoutException:
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                logger.warning("OSRM routing timed out")
                 return self._unavailable(
                     "unavailable",
-                    "OSRM routing rate limit reached. Try again shortly.",
+                    "Road routing request timed out. Real route geometry is temporarily unavailable.",
                 )
-            resp.raise_for_status()
-            data = resp.json()
-            if data.get("code") != "Ok" or not data.get("routes"):
-                return self._unavailable(
-                    "unavailable",
-                    "No drivable road route was found between the selected stops.",
-                )
-
-            route = data["routes"][0]
-            geom = route.get("geometry")
-            if not geom or geom.get("type") != "LineString" or not geom.get("coordinates"):
+            except Exception as exc:
+                if isinstance(exc, httpx.RequestError) and attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                logger.warning("OSRM routing failed: %s", type(exc).__name__)
                 return self._unavailable(
                     "error",
-                    "Routing provider returned an unexpected geometry format.",
+                    "Road routing service is currently unavailable. No fake road route generated.",
                 )
-
-            distance_km = round(float(route["distance"]) / 1000.0, 2)
-            duration_minutes = max(1, round(float(route["duration"]) / 60.0))
-            legs = [
-                {
-                    "leg_index": idx,
-                    "distance_km": round(float(leg.get("distance", 0.0)) / 1000.0, 2),
-                    "duration_minutes": max(1, round(float(leg.get("duration", 0.0)) / 60.0)),
-                }
-                for idx, leg in enumerate(route.get("legs") or [])
-            ]
-
-            result = {
-                "status": "available",
-                "available": True,
-                "provider": "osrm",
-                "profile": profile,
-                "distance_type": "road",
-                "distance_km": distance_km,
-                "duration_minutes": duration_minutes,
-                "geometry": geom,
-                "legs": legs,
-                "last_updated": datetime.now(timezone.utc).isoformat(),
-                "message": None,
-                "attribution": "Road routing © OSRM / OpenStreetMap contributors",
-            }
-            _route_cache.set(cache_key, result)
-            return result
-        except httpx.TimeoutException:
-            logger.warning("OSRM routing timed out")
-            return self._unavailable(
-                "unavailable",
-                "Road routing request timed out. Real route geometry is temporarily unavailable.",
-            )
-        except Exception as exc:
-            logger.warning("OSRM routing failed: %s", type(exc).__name__)
-            return self._unavailable(
-                "error",
-                "Road routing service is currently unavailable. No fake road route generated.",
-            )
+        return self._unavailable("unavailable", "OSRM routing unavailable after retry.")
