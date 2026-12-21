@@ -1,0 +1,10 @@
+{
+  "name": "TripMind AI",
+  "short_name": "TripMind",
+  "description": "Zero-cost AI travel planning with realistic schedules and honest INR estimates.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#0F766E",
+  "icons": []
+}
