@@ -10,8 +10,7 @@ import logging
 from typing import Any
 
 from app.ai.base import LLMClient, LLMError, LLMQuotaError
-from app.ai.mock import MockLLMClient
-from app.ai.mock import _base_coords
+from app.ai.mock import MockLLMClient, _base_coords
 from app.services.places import PlacesClient
 from app.services.planner import extract_json_object
 
