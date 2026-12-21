@@ -235,3 +235,76 @@ def test_overpass_mirror_failover_and_name_en():
     assert pois[0]["name"] == "Albert Hall"
     assert pois[0]["source"] == "verified"
     assert pois[0]["provider_endpoint"] == "https://working-mirror.invalid/api/interpreter"
+
+
+def test_reverse_geocode_nearby_weather_and_public_route_endpoints(api_client: TestClient):
+    api_client.app.dependency_overrides[provide_routing_client] = lambda: _FakeRoutingClient()  # type: ignore[attr-defined]
+
+    rev = api_client.get("/api/discovery/reverse-geocode?lat=26.9124&lon=75.7873")
+    assert rev.status_code == 200
+    assert rev.json()["available"] is True
+    assert rev.json()["location"]["city"] == "Jaipur"
+
+    nearby = api_client.get(
+        "/api/discovery/nearby?lat=26.9124&lon=75.7873&categories=attraction,restaurant,hotel,hospital,fuel,park"
+    )
+    assert nearby.status_code == 200
+    assert nearby.json()["available"] is True
+    assert nearby.json()["count"] == 2
+
+    wx = api_client.get("/api/discovery/weather?lat=26.9124&lon=75.7873&days=7")
+    assert wx.status_code == 200
+    assert wx.json()["available"] is True
+    assert len(wx.json()["days"]) == 7
+
+    rt = api_client.post(
+        "/api/discovery/route",
+        json={
+            "stops": [
+                {"latitude": 28.6139, "longitude": 77.2090, "label": "Delhi"},
+                {"latitude": 26.9124, "longitude": 75.7873, "label": "Jaipur"},
+            ],
+            "profile": "driving",
+            "optimize_order": False,
+        },
+    )
+    assert rt.status_code == 200
+    assert rt.json()["distance_type"] == "road"
+    assert rt.json()["geometry"]["type"] == "LineString"
+
+
+def test_overpass_dedup_and_1char_filter_and_categories():
+    from app.services.places import OSMPlacesClient, _poi_cache
+
+    _poi_cache.clear()
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "elements": [
+                    {"id": 1, "lat": 26.91, "lon": 75.81, "tags": {"name": "M", "tourism": "attraction"}},
+                    {"id": 2, "lat": 26.91, "lon": 75.82, "tags": {"name": "Spice Court", "amenity": "restaurant"}},
+                    {"id": 2, "lat": 26.91, "lon": 75.82, "tags": {"name": "Spice Court", "amenity": "restaurant"}},
+                    {"id": 3, "lat": 26.92, "lon": 75.80, "tags": {"name": "City Hotel", "tourism": "hotel"}},
+                    {"id": 4, "lat": 26.90, "lon": 75.79, "tags": {"name": "SMS Hospital", "amenity": "hospital"}},
+                    {"id": 5, "lat": 26.93, "lon": 75.78, "tags": {"name": "HP Pump", "amenity": "fuel"}},
+                ]
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as fake_http:
+        osm = OSMPlacesClient(http_client=fake_http, throttle=False)
+        osm.overpass_urls = ["https://mock-overpass.invalid/api/interpreter"]
+        pois = osm.search_pois(
+            26.91, 75.80, categories=["restaurant", "hotel", "hospital", "fuel", "attraction"], limit=10
+        )
+
+    names = [p["name"] for p in pois]
+    assert "M" not in names  # 1-char garbage node filtered
+    assert names.count("Spice Court") == 1  # duplicate osm_id/name deduplicated
+    cats = {p["name"]: p["category"] for p in pois}
+    assert cats["Spice Court"] == "restaurant"
+    assert cats["City Hotel"] == "hotel"
+    assert cats["SMS Hospital"] == "hospital"
+    assert cats["HP Pump"] == "fuel"

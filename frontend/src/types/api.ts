@@ -208,6 +208,7 @@ export interface WeatherResponse {
   available: boolean;
   status?: string;
   source: string;
+  timezone?: string | null;
   forecast_type?: string;
   current?: WeatherCurrent | null;
   last_updated?: string | null;

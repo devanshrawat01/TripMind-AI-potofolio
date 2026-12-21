@@ -1153,6 +1153,268 @@
         }
       }
     },
+    "/api/discovery/reverse-geocode": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Convert coordinates to a real address via Nominatim",
+        "operationId": "reverse_geocode_lookup_api_discovery_reverse_geocode_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Reverse Geocode Lookup Api Discovery Reverse Geocode Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discovery/nearby": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Find real nearby places via OpenStreetMap Overpass (with failover)",
+        "operationId": "nearby_places_api_discovery_nearby_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "radius_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 15000,
+              "minimum": 200,
+              "default": 3500,
+              "title": "Radius M"
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated: attraction,restaurant,hotel,hospital,fuel,park",
+              "default": "attraction,restaurant,hotel,park",
+              "title": "Categories"
+            },
+            "description": "Comma-separated: attraction,restaurant,hotel,hospital,fuel,park"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 1,
+              "default": 15,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Nearby Places Api Discovery Nearby Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discovery/weather": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Fetch live Open-Meteo current weather and multi-day forecast",
+        "operationId": "discovery_weather_api_discovery_weather_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 16,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Discovery Weather Api Discovery Weather Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discovery/route": {
+      "post": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Compute a real multi-stop / multi-city OSRM road route",
+        "operationId": "discovery_route_api_discovery_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Discovery Route Api Discovery Route Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/discovery/hidden-gems": {
       "get": {
         "tags": [
@@ -2098,6 +2360,35 @@
         ],
         "title": "PaginatedTripsResponse"
       },
+      "PublicRouteRequest": {
+        "properties": {
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/RouteStopInput"
+            },
+            "type": "array",
+            "maxItems": 25,
+            "minItems": 2,
+            "title": "Stops"
+          },
+          "profile": {
+            "type": "string",
+            "pattern": "^(driving|walking|cycling)$",
+            "title": "Profile",
+            "default": "driving"
+          },
+          "optimize_order": {
+            "type": "boolean",
+            "title": "Optimize Order",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "stops"
+        ],
+        "title": "PublicRouteRequest"
+      },
       "RealityReport": {
         "properties": {
           "score": {
@@ -2201,6 +2492,40 @@
         ],
         "title": "ReorderSuggestion",
         "description": "Suggested activity order for a day to reduce travel distance."
+      },
+      "RouteStopInput": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "RouteStopInput"
       },
       "TripPlan": {
         "properties": {

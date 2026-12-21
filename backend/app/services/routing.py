@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from typing import Any
@@ -104,8 +105,6 @@ class OSRMRoutingClient(RoutingClient):
         }
         headers = {"User-Agent": self.user_agent}
 
-        import time
-
         for attempt in range(self.max_retries + 1):
             try:
                 if self._http_client is not None:
@@ -186,3 +185,86 @@ class OSRMRoutingClient(RoutingClient):
                     "Road routing service is currently unavailable. No fake road route generated.",
                 )
         return self._unavailable("unavailable", "OSRM routing unavailable after retry.")
+
+    def get_road_route_optimized(
+        self, stops: list[tuple[float, float]], *, profile: str = "driving"
+    ) -> dict[str, Any]:
+        """Compute an optimal road-route waypoint order using OSRM /trip/v1 (falls back to /route/v1)."""
+        if len(stops) < 3:
+            res = self.get_road_route(stops, profile=profile)
+            res["waypoint_order"] = list(range(len(stops)))
+            return res
+
+        for lat, lon in stops:
+            if not is_valid_coord(lat, lon):
+                return self._unavailable(
+                    "error",
+                    "One or more stop coordinates are invalid (latitude/longitude out of bounds).",
+                )
+
+        if profile not in ("driving", "walking", "cycling"):
+            profile = "driving"
+
+        capped = stops[:25]
+        coord_str = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in capped)
+        url = f"{self.base_url}/trip/v1/{profile}/{coord_str}"
+        params = {
+            "source": "first",
+            "roundtrip": "false",
+            "overview": "full",
+            "geometries": "geojson",
+        }
+        headers = {"User-Agent": self.user_agent}
+        try:
+            if self._http_client is not None:
+                resp = self._http_client.get(
+                    url, params=params, headers=headers, timeout=self.timeout
+                )
+            else:
+                with httpx.Client(timeout=self.timeout) as client:
+                    resp = client.get(url, params=params, headers=headers)
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("code") == "Ok" and data.get("trips"):
+                trip = data["trips"][0]
+                geom = trip.get("geometry")
+                if geom and geom.get("type") == "LineString" and geom.get("coordinates"):
+                    waypoints = data.get("waypoints") or []
+                    order = [
+                        idx
+                        for idx, _wp in sorted(
+                            enumerate(waypoints),
+                            key=lambda pair: int(pair[1].get("waypoint_index", pair[0])),
+                        )
+                    ]
+                    legs = [
+                        {
+                            "leg_index": idx,
+                            "distance_km": round(float(leg.get("distance", 0.0)) / 1000.0, 2),
+                            "duration_minutes": max(1, round(float(leg.get("duration", 0.0)) / 60.0)),
+                        }
+                        for idx, leg in enumerate(trip.get("legs") or [])
+                    ]
+                    return {
+                        "status": "available",
+                        "available": True,
+                        "provider": "osrm",
+                        "profile": profile,
+                        "distance_type": "road",
+                        "distance_km": round(float(trip["distance"]) / 1000.0, 2),
+                        "duration_minutes": max(1, round(float(trip["duration"]) / 60.0)),
+                        "geometry": geom,
+                        "legs": legs,
+                        "waypoint_order": order,
+                        "optimized": True,
+                        "last_updated": datetime.now(timezone.utc).isoformat(),
+                        "message": None,
+                        "attribution": "Road routing © OSRM / OpenStreetMap contributors",
+                    }
+        except Exception as exc:
+            logger.warning("OSRM /trip optimization unavailable (%s); falling back to /route", type(exc).__name__)
+
+        fallback = self.get_road_route(capped, profile=profile)
+        fallback["waypoint_order"] = list(range(len(capped)))
+        fallback["optimized"] = False
+        return fallback

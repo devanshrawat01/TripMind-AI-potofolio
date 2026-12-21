@@ -25,16 +25,23 @@ from app.services.weather import OpenMeteoClient, _weather_cache
 def test_live_open_meteo_current_and_forecast():
     _weather_cache.clear()
     today = date.today()
-    end = today + timedelta(days=3)
+    end = today + timedelta(days=6)  # 7-day forecast
     res = OpenMeteoClient().get_daily_forecast(26.9124, 75.7873, today, end)
     assert res["available"] is True, res.get("message")
     assert res["source"] == "open-meteo"
     assert res["status"] == "available"
+    assert res["timezone"] is not None
     assert res["current"] is not None
     assert "temperature_c" in res["current"]
     assert "wind_speed_kmh" in res["current"]
-    assert len(res["days"]) >= 3
+    assert "humidity_pct" in res["current"]
+    assert len(res["days"]) == 7
     assert res["last_updated"] is not None
+
+    # Second destination (Tokyo)
+    tokyo = OpenMeteoClient().get_daily_forecast(35.6762, 139.6503, today, today + timedelta(days=2))
+    assert tokyo["available"] is True
+    assert tokyo["timezone"] is not None
 
     # Out-of-range future date must return unavailable (never fake data)
     far = today + timedelta(days=60)
@@ -50,7 +57,7 @@ def test_live_open_meteo_current_and_forecast():
 
 
 @pytest.mark.live
-def test_live_nominatim_multiple_cities_and_ambiguous():
+def test_live_nominatim_multiple_cities_ambiguous_and_reverse():
     _geo_cache.clear()
     client = OSMPlacesClient()
 
@@ -71,22 +78,36 @@ def test_live_nominatim_multiple_cities_and_ambiguous():
     invalid = client.geocode_candidates("zzzznotarealplace987654321", limit=3)
     assert invalid == []
 
+    # Reverse geocoding (Jaipur center)
+    rev = client.reverse_geocode(26.9124, 75.7873)
+    assert rev is not None
+    assert rev["source"] == "verified"
+    assert "jaipur" in rev["display_name"].lower() or "rajasthan" in rev["display_name"].lower()
+
 
 @pytest.mark.live
 def test_live_overpass_pois_with_mirror_failover():
     _poi_cache.clear()
-    pois = OSMPlacesClient().search_pois(26.9124, 75.7873, radius_m=3500, limit=6)
+    pois = OSMPlacesClient().search_pois(
+        26.9124,
+        75.7873,
+        radius_m=3500,
+        limit=12,
+        categories=["attraction", "restaurant", "hotel", "hospital", "fuel", "park"],
+    )
     assert len(pois) >= 1, "No Overpass mirror returned POIs"
     assert all(p["source"] == "verified" for p in pois)
+    assert all(len(p["name"]) >= 2 for p in pois)
     assert all(-90 <= p["latitude"] <= 90 and -180 <= p["longitude"] <= 180 for p in pois)
 
 
 @pytest.mark.live
 def test_live_osrm_road_routing():
     _route_cache.clear()
-    # Hawa Mahal -> Albert Hall Museum -> Amber Fort (Jaipur)
-    stops = [(26.9239, 75.8267), (26.8951, 75.8054), (26.9855, 75.8513)]
-    res = OSRMRoutingClient().get_road_route(stops, profile="driving")
+    client = OSRMRoutingClient()
+    # Multi-stop Jaipur optimized route (Hawa Mahal -> Amber Fort -> Albert Hall)
+    stops = [(26.9239, 75.8267), (26.9855, 75.8513), (26.8951, 75.8054)]
+    res = client.get_road_route_optimized(stops, profile="driving")
     assert res["available"] is True, res.get("message")
     assert res["distance_type"] == "road"
     assert res["distance_km"] is not None and res["distance_km"] > 5.0
@@ -94,9 +115,15 @@ def test_live_osrm_road_routing():
     assert res["geometry"]["type"] == "LineString"
     assert len(res["geometry"]["coordinates"]) >= 10
     assert len(res["legs"]) == 2
+    assert len(res["waypoint_order"]) == 3
+
+    # Multi-city route: Delhi -> Jaipur
+    intercity = client.get_road_route([(28.6139, 77.2090), (26.9124, 75.7873)], profile="driving")
+    assert intercity["available"] is True
+    assert intercity["distance_km"] > 200.0
 
     # Invalid coordinates rejected cleanly without calling OSRM
-    bad = OSRMRoutingClient().get_road_route([(95.0, 75.0), (26.89, 75.80)])
+    bad = client.get_road_route([(95.0, 75.0), (26.89, 75.80)])
     assert bad["available"] is False
     assert bad["status"] == "error"
 

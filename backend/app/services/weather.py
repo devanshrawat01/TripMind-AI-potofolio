@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from abc import ABC, abstractmethod
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -104,8 +105,6 @@ class OpenMeteoClient(WeatherClient):
             "end_date": clamped_end.isoformat(),
         }
 
-        import time
-
         data: dict[str, Any] | None = None
         for attempt in range(self.max_retries + 1):
             try:
@@ -201,6 +200,7 @@ class OpenMeteoClient(WeatherClient):
                 "available": bool(days),
                 "status": "partial" if (days and is_partial) else ("available" if days else "unavailable"),
                 "source": "open-meteo",
+                "timezone": data.get("timezone"),
                 "forecast_type": "forecast",
                 "current": current,
                 "days": days,
@@ -213,15 +213,9 @@ class OpenMeteoClient(WeatherClient):
             }
             _weather_cache.set(cache_key, result, ttl_seconds=self.cache_ttl)
             return result
-        except httpx.TimeoutException:
-            logger.warning("Open-Meteo request timed out")
-            return self._unavailable(
-                "unavailable",
-                "Weather service timed out. No fake forecast is shown.",
-            )
         except Exception as exc:
-            logger.warning("Open-Meteo unavailable: %s", type(exc).__name__)
+            logger.warning("Failed to parse Open-Meteo payload: %s", type(exc).__name__)
             return self._unavailable(
                 "error",
-                "Live weather source is currently unavailable. No fake forecast is shown.",
+                "Received unexpected weather response format. No fake forecast is shown.",
             )

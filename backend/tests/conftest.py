@@ -50,8 +50,28 @@ class FakePlacesClient(PlacesClient):
             "source": "verified",
         }
 
+    def reverse_geocode(self, latitude: float, longitude: float) -> dict[str, Any] | None:
+        if not self.available:
+            return None
+        return {
+            "display_name": "Jaipur, Rajasthan, India",
+            "city": "Jaipur",
+            "state": "Rajasthan",
+            "country": "India",
+            "latitude": latitude,
+            "longitude": longitude,
+            "source": "verified",
+            "attribution": "© OpenStreetMap contributors",
+        }
+
     def search_pois(
-        self, latitude: float, longitude: float, *, radius_m: int = 4000, limit: int = 12
+        self,
+        latitude: float,
+        longitude: float,
+        *,
+        radius_m: int = 4000,
+        limit: int = 12,
+        categories: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         if not self.available:
             return []
