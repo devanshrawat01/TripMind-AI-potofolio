@@ -1,4 +1,4 @@
-"""Consistent JSON error handling for FastAPI."""
+"""Consistent JSON error handling for FastAPI (including DB and integration errors)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import SQLAlchemyError
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,17 @@ def register_error_handlers(app: FastAPI) -> None:
             content=error_payload(
                 "RATE_LIMIT_EXCEEDED",
                 "Too many requests. Please wait a moment and try again.",
+            ),
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_database_error(_request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        logger.error("Database operation failed: %s", type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content=error_payload(
+                "DATABASE_ERROR",
+                "Database service is temporarily unavailable. Please try again shortly.",
             ),
         )
 

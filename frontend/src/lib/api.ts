@@ -109,6 +109,11 @@ export const api = {
 
   getWeather: (id: number) => request<WeatherResponse>(`/api/trips/${id}/weather`),
 
+  getRoadRoute: (id: number, dayNumber: number, profile: 'driving' | 'walking' | 'cycling' = 'driving') =>
+    request<import('../types/api').RoadRouteResponse>(
+      `/api/trips/${id}/route?day_number=${dayNumber}&profile=${profile}`
+    ),
+
   adaptTrip: (id: number) =>
     request<AdaptTripResponse>(`/api/trips/${id}/adapt`, { method: 'POST' }),
 

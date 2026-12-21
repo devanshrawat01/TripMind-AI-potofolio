@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain, Sun, Umbrella } from 'lucide-react';
+import { CloudRain, Sun, Umbrella, Wind } from 'lucide-react';
 import type { WeatherResponse } from '../types/api';
 
 interface WeatherStripProps {
@@ -16,19 +16,47 @@ export const WeatherStrip: React.FC<WeatherStripProps> = ({
   adaptMessage,
 }) => {
   const hasRainOrHeat = weather?.days?.some((d) => d.is_rainy || d.is_extreme_heat);
+  const updatedTime = weather?.last_updated
+    ? new Date(weather.last_updated).toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null;
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Weather Forecast (Open-Meteo)
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Weather Forecast (Open-Meteo)
+            </p>
+            {updatedTime && (
+              <span className="text-[11px] text-slate-400">Updated {updatedTime}</span>
+            )}
+            {weather?.status === 'partial' && (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
+                Partial forecast
+              </span>
+            )}
+          </div>
+          {weather?.current && (
+            <p className="mt-1 text-xs text-slate-700">
+              <span className="font-semibold">Now:</span> {weather.current.temperature_c}°C ·{' '}
+              {weather.current.condition} · Wind {weather.current.wind_speed_kmh} km/h
+              {typeof weather.current.humidity_pct === 'number'
+                ? ` · Humidity ${weather.current.humidity_pct}%`
+                : ''}
+            </p>
+          )}
           {!weather?.available && (
             <p className="mt-1 text-xs text-slate-500">
               {weather?.message ||
                 'Live weather is unavailable for these dates (forecast covers up to 16 days ahead).'}
             </p>
+          )}
+          {weather?.available && weather.message && (
+            <p className="mt-1 text-[11px] text-amber-800">{weather.message}</p>
           )}
         </div>
         {weather?.available && (
@@ -53,7 +81,7 @@ export const WeatherStrip: React.FC<WeatherStripProps> = ({
           {weather.days.map((day) => (
             <div
               key={day.date}
-              className={`min-w-[138px] shrink-0 rounded-xl border p-2.5 text-xs ${
+              className={`min-w-[146px] shrink-0 rounded-xl border p-2.5 text-xs ${
                 day.is_rainy || day.is_extreme_heat
                   ? 'border-amber-200 bg-amber-50/70'
                   : 'border-slate-200 bg-slate-50/60'
@@ -71,7 +99,15 @@ export const WeatherStrip: React.FC<WeatherStripProps> = ({
               <p className="mt-1 font-medium text-slate-800">
                 {day.temp_min_c}° – {day.temp_max_c}°C
               </p>
-              <p className="text-[11px] text-slate-500">Rain: {day.rain_probability}%</p>
+              <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
+                <span>Rain: {day.rain_probability}%</span>
+                {typeof day.wind_speed_max_kmh === 'number' && (
+                  <span className="inline-flex items-center gap-0.5">
+                    <Wind className="h-3 w-3" />
+                    {day.wind_speed_max_kmh}
+                  </span>
+                )}
+              </div>
             </div>
           ))}
         </div>

@@ -74,18 +74,25 @@ Copy `.env.example` to `.env` (never commit `.env`). Key variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | `sqlite:///./tripmind.db` | Switch to PostgreSQL by changing only this URL |
+| `DATABASE_URL` | `backend/tripmind.db` | Switch to PostgreSQL by changing only this URL |
 | `JWT_SECRET_KEY` | dev placeholder | **Change to a random 48-byte string in production** |
-| `LLM_PROVIDER` | `mock` | `mock` \| `gemini` \| `ollama` |
-| `LLM_API_KEY` | empty | Google Gemini free-tier API key (optional) |
+| `LLM_PROVIDER` | `mock` | `mock` \| `gemini` \| `ollama` (auto-enables `gemini` if `GEMINI_API_KEY` is set) |
+| `GEMINI_API_KEY` | empty | Google Gemini API key (backend only — never expose in frontend) |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Configurable Gemini model |
+| `OSRM_BASE_URL` | `https://router.project-osrm.org` | OSRM road routing endpoint (self-host for heavy traffic) |
 | `CORS_ORIGINS` | `http://localhost:5173,...` | Comma-separated allowed origins |
 | `VITE_API_URL` | `http://localhost:8000` | Frontend API base URL |
+
+See [`docs/API_INTEGRATIONS.md`](docs/API_INTEGRATIONS.md) for provider licensing, rate limits, fallback states, and setup steps.
 
 ## Testing & Evaluation
 
 ```powershell
-# Backend tests + coverage (23 passed, 90% coverage on app/services)
+# Mocked backend unit + integration tests + coverage (29 passed, 89% coverage on app/services)
 cd backend && .venv\Scripts\python.exe -m pytest --cov=app/services --cov-report=term-missing
+
+# Separate LIVE external API tests (Open-Meteo, Nominatim, OSRM, Overpass, optional Gemini)
+cd backend && .venv\Scripts\python.exe -m pytest -m live -v
 
 # 20-trip deterministic evaluation benchmark
 cd backend && .venv\Scripts\python.exe -m scripts.eval_trips

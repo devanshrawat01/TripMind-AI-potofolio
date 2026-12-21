@@ -179,22 +179,64 @@ export interface ModifyTripResponse {
   fallback_message?: string | null;
 }
 
+export interface WeatherCurrent {
+  temperature_c: number;
+  wind_speed_kmh: number;
+  humidity_pct?: number | null;
+  precipitation_mm: number;
+  weather_code: number;
+  condition: string;
+  time?: string | null;
+  forecast_type: string;
+  source: string;
+}
+
 export interface WeatherDay {
   date: string;
   condition: string;
   temp_max_c: number;
   temp_min_c: number;
   rain_probability: number;
+  wind_speed_max_kmh?: number | null;
   is_rainy: boolean;
   is_extreme_heat: boolean;
+  forecast_type?: string;
   source: string;
 }
 
 export interface WeatherResponse {
   available: boolean;
+  status?: string;
   source: string;
+  forecast_type?: string;
+  current?: WeatherCurrent | null;
+  last_updated?: string | null;
   message?: string | null;
   days: WeatherDay[];
+}
+
+export interface RoadRouteResponse {
+  day_number: number;
+  stop_count?: number;
+  status: string;
+  available: boolean;
+  provider: string;
+  profile?: string;
+  distance_type: 'road' | 'unavailable';
+  distance_km: number | null;
+  duration_minutes: number | null;
+  geometry: {
+    type: 'LineString';
+    coordinates: Array<[number, number]>;
+  } | null;
+  legs: Array<{
+    leg_index: number;
+    distance_km: number;
+    duration_minutes: number;
+  }>;
+  last_updated?: string;
+  message?: string | null;
+  attribution?: string;
 }
 
 export interface AdaptTripResponse {

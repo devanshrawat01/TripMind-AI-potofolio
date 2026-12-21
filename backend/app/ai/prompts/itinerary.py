@@ -27,63 +27,35 @@ def build_itinerary_prompt(
             for p in verified_places[:12]
         ]
         places_block = (
-            "\nVerified OpenStreetMap places near destination (mark source='verified' ONLY if you use one verbatim):\n"
+            "\nVerified OpenStreetMap places near destination "
+            "(mark source='verified' ONLY if you use one verbatim):\n"
             f"{json.dumps(short_list)}\n"
         )
 
     weather_block = f"\nWeather context: {weather_hint}\n" if weather_hint else ""
     feedback_block = f"\nIMPORTANT FIX FROM PREVIOUS ATTEMPT: {feedback}\n" if feedback else ""
 
-    return f"""You are TripMind AI, an expert travel planner for India and global trips.
-Return ONLY valid JSON (no markdown, no explanation) matching this exact schema:
-{{
-  "title": "string",
-  "destination": "{request.destination}",
-  "summary": "string (1-2 sentences)",
-  "generated_by": "llm",
-  "notice": "AI-suggested itinerary. Verify opening hours and prices before booking.",
-  "days": [
-    {{
-      "day_number": 1,
-      "date": "{request.start_date.isoformat()}",
-      "theme": "string",
-      "activities": [
-        {{
-          "id": "d1-a1",
-          "name": "Real attraction or experience name",
-          "category": "sightseeing|food|nature|culture|shopping|adventure|nightlife|relaxation|transit",
-          "description": "Short helpful description",
-          "start_time": "09:00",
-          "end_time": "10:45",
-          "duration_minutes": 105,
-          "estimated_cost_inr": 300,
-          "cost_label": "estimate",
-          "latitude": 26.9239,
-          "longitude": 75.8267,
-          "is_outdoor": true,
-          "source": "ai_suggested",
-          "tips": "Short practical tip"
-        }}
-      ]
-    }}
-  ]
-}}
+    return f"""You are TripMind AI, an expert, honest travel planner.
+Return ONLY valid JSON matching the structured Itinerary schema.
 
 Trip Details:
-- Origin: {request.origin}
+- Starting location: {request.origin}
 - Destination: {request.destination}
 - Dates: {request.start_date.isoformat()} to {request.end_date.isoformat()} ({request.num_days} days)
 - Travelers: {request.travelers}
-- Budget (total INR, estimate target): {request.budget_inr}
+- Total budget target (INR, estimate): {request.budget_inr}
 - Budget tier: {request.budget_tier}
 - Pace: {request.pace} (relaxed=3 stops/day, balanced=4 stops/day, packed=5 stops/day)
 - Interests: {", ".join(request.interests)}
-- Notes: {request.notes or "None"}
+- Accommodation preference: {request.accommodation_preference or "Standard for budget tier"}
+- Transportation preference: {request.transport_preference or "Mix of convenient local transport"}
+- Extra notes: {request.notes or "None"}
 
-Rules:
+Strict Honesty & Quality Rules:
 1. Schedule every activity between 08:30 and 20:30 with realistic 30-45 min travel gaps.
 2. Cluster nearby places on the same day to prevent backtracking.
 3. Provide realistic latitude/longitude coordinates for {request.destination}.
-4. Set "estimated_cost_inr" per person in INR (integers). All costs are estimates.
-5. Set "source": "ai_suggested" unless the place comes verbatim from the Verified list below.
+4. Include `suggested_location` on each activity and `meal_suggestion`, `accommodation_suggestion`, `travel_suggestion`, `travel_notes` on each day.
+5. Set `estimated_cost_inr` per person in INR as an estimate (`cost_label`: "estimate"). Never claim confirmed ticket prices or hotel availability.
+6. Set `source`: "ai_suggested" unless the place comes verbatim from the Verified OpenStreetMap list below.
 {places_block}{weather_block}{feedback_block}"""

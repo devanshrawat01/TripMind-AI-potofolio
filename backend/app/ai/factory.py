@@ -10,15 +10,19 @@ from app.config import get_settings
 
 
 def get_llm_client() -> LLMClient:
-    """Return configured LLMClient implementation based on LLM_PROVIDER env var."""
+    """Return configured LLMClient based on GEMINI_API_KEY / LLM_PROVIDER env vars."""
     settings = get_settings()
-    if settings.llm_provider == "gemini" and settings.llm_api_key.strip():
+    provider = settings.effective_llm_provider
+    api_key = settings.effective_gemini_api_key
+
+    if provider == "gemini" and api_key:
         return GeminiLLMClient(
-            api_key=settings.llm_api_key,
-            model=settings.llm_model,
+            api_key=api_key,
+            model=settings.effective_gemini_model,
             timeout_seconds=settings.llm_timeout_seconds,
+            max_retries=settings.llm_max_retries,
         )
-    if settings.llm_provider == "ollama":
+    if provider == "ollama":
         return OllamaLLMClient(
             base_url=settings.ollama_base_url,
             model=settings.ollama_model,

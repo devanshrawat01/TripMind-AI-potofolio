@@ -37,6 +37,8 @@ class TripRequest(BaseModel):
     budget_tier: BudgetTier = "mid"
     pace: TravelPace = "balanced"
     interests: list[str] = Field(default_factory=lambda: ["sightseeing", "food"])
+    accommodation_preference: str | None = Field(default=None, max_length=120)
+    transport_preference: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=500)
 
     @field_validator("origin", "destination")
@@ -82,6 +84,7 @@ class Activity(BaseModel):
     longitude: float = Field(..., ge=-180, le=180)
     is_outdoor: bool = True
     source: DataSource = "ai_suggested"
+    suggested_location: str | None = Field(default=None, max_length=200)
     tips: str | None = Field(default=None, max_length=300)
 
     @field_validator("start_time", "end_time")
@@ -109,6 +112,10 @@ class DayPlan(BaseModel):
     theme: str = Field(default="Exploring", max_length=120)
     activities: list[Activity] = Field(default_factory=list)
     weather_note: str | None = None
+    meal_suggestion: str | None = Field(default=None, max_length=250)
+    accommodation_suggestion: str | None = Field(default=None, max_length=250)
+    travel_suggestion: str | None = Field(default=None, max_length=250)
+    travel_notes: str | None = Field(default=None, max_length=300)
 
 
 class Itinerary(BaseModel):
@@ -200,6 +207,7 @@ class TripPlan(BaseModel):
     reality_report: RealityReport
     budget_report: BudgetReport
     provider_used: str = "mock"
+    generation_status: Literal["ai", "mock", "fallback"] = "mock"
     fallback_message: str | None = None
     weather_summary: list[dict[str, Any]] = Field(default_factory=list)
 

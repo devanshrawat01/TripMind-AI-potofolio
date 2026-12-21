@@ -17,6 +17,13 @@ class LLMError(Exception):
         self.retryable = retryable
 
 
+class LLMAuthError(LLMError):
+    """Raised when provider API credentials are missing or invalid (non-retryable)."""
+
+    def __init__(self, message: str = "LLM API key is invalid or unauthorized."):
+        super().__init__(message, status_code=401, retryable=False)
+
+
 class LLMQuotaError(LLMError):
     """Raised on HTTP 429 / quota exhaustion."""
 

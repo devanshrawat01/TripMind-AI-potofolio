@@ -15,6 +15,7 @@ import httpx
 
 from app.config import get_settings
 from app.services.cache import TTLCache
+from app.services.routing import is_valid_coord
 
 logger = logging.getLogger(__name__)
 _geo_cache = TTLCache(default_ttl_seconds=86400)
@@ -37,6 +38,11 @@ class PlacesClient(ABC):
     def geocode(self, city: str) -> dict[str, Any] | None:
         """Return `{name, latitude, longitude, source}` or None if unavailable."""
 
+    def geocode_candidates(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Return multiple matching places for ambiguous city/destination queries."""
+        single = self.geocode(query)
+        return [single] if single else []
+
     @abstractmethod
     def search_pois(
         self, latitude: float, longitude: float, *, radius_m: int = 4000, limit: int = 12
@@ -56,8 +62,12 @@ class OSMPlacesClient(PlacesClient):
         self._http_client = http_client
         self._throttle = throttle
 
-    def geocode(self, city: str) -> dict[str, Any] | None:
-        key = f"geo:{city.strip().lower()}"
+    def geocode_candidates(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        cleaned = query.strip()
+        if len(cleaned) < 2:
+            return []
+        safe_limit = max(1, min(10, limit))
+        key = f"geo-list:{cleaned.lower()}:{safe_limit}"
         cached = _geo_cache.get(key)
         if cached is not None:
             return cached
@@ -66,7 +76,12 @@ class OSMPlacesClient(PlacesClient):
             _respect_nominatim_rate_limit()
 
         headers = {"User-Agent": self.user_agent}
-        params = {"q": city.strip(), "format": "json", "limit": 1}
+        params = {
+            "q": cleaned,
+            "format": "json",
+            "limit": safe_limit,
+            "addressdetails": 1,
+        }
 
         try:
             if self._http_client is not None:
@@ -83,24 +98,43 @@ class OSMPlacesClient(PlacesClient):
                     )
             resp.raise_for_status()
             items = resp.json()
-            if not items:
-                return None
-            top = items[0]
-            result = {
-                "name": str(top.get("display_name", city)),
-                "latitude": float(top["lat"]),
-                "longitude": float(top["lon"]),
-                "source": "verified",
-            }
-            _geo_cache.set(key, result)
-            return result
+            if not isinstance(items, list):
+                return []
+
+            results: list[dict[str, Any]] = []
+            for item in items:
+                lat = item.get("lat")
+                lon = item.get("lon")
+                if not is_valid_coord(lat, lon):
+                    continue
+                address = item.get("address") or {}
+                results.append(
+                    {
+                        "name": str(item.get("display_name", cleaned)),
+                        "latitude": float(lat),
+                        "longitude": float(lon),
+                        "type": str(item.get("type") or item.get("class") or "place"),
+                        "country": str(address.get("country") or ""),
+                        "state": str(address.get("state") or ""),
+                        "source": "verified",
+                        "attribution": "© OpenStreetMap contributors",
+                    }
+                )
+            _geo_cache.set(key, results)
+            return results
         except Exception as exc:
-            logger.warning("Nominatim geocoding unavailable for %s: %s", city, type(exc).__name__)
-            return None
+            logger.warning("Nominatim geocoding unavailable for %s: %s", cleaned, type(exc).__name__)
+            return []
+
+    def geocode(self, city: str) -> dict[str, Any] | None:
+        candidates = self.geocode_candidates(city, limit=1)
+        return candidates[0] if candidates else None
 
     def search_pois(
         self, latitude: float, longitude: float, *, radius_m: int = 4000, limit: int = 12
     ) -> list[dict[str, Any]]:
+        if not is_valid_coord(latitude, longitude):
+            return []
         key = f"poi:{round(latitude, 2)}:{round(longitude, 2)}:{radius_m}"
         cached = _poi_cache.get(key)
         if cached is not None:
@@ -136,21 +170,27 @@ out body {limit};
             for el in elements:
                 tags = el.get("tags") or {}
                 name = str(tags.get("name") or "").strip()
-                if not name or name.lower() in seen_names:
+                lat, lon = el.get("lat"), el.get("lon")
+                if not name or name.lower() in seen_names or not is_valid_coord(lat, lon):
                     continue
                 seen_names.add(name.lower())
                 tourism = tags.get("tourism", "")
                 is_indoor = tourism in ("museum", "gallery")
-                category = "culture" if is_indoor else ("nature" if tags.get("leisure") == "park" else "sightseeing")
+                category = (
+                    "culture"
+                    if is_indoor
+                    else ("nature" if tags.get("leisure") == "park" else "sightseeing")
+                )
                 pois.append(
                     {
                         "name": name,
                         "category": category,
-                        "latitude": float(el["lat"]),
-                        "longitude": float(el["lon"]),
+                        "latitude": float(lat),
+                        "longitude": float(lon),
                         "is_outdoor": not is_indoor,
                         "source": "verified",
                         "osm_id": el.get("id"),
+                        "attribution": "© OpenStreetMap contributors",
                     }
                 )
                 if len(pois) >= limit:

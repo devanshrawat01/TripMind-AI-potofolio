@@ -7,7 +7,10 @@ requires-python = ">=3.10"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q -m 'not live'"
+markers = [
+    "live: real external API verification tests requiring network (and optional API keys)",
+]
 
 [tool.ruff]
 line-length = 100

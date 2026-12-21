@@ -1,4 +1,4 @@
-"""Google Gemini free-tier REST client with retry/backoff on HTTP 429."""
+"""Google Gemini official REST client with structured responseSchema, timeouts & 429 backoff."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from app.ai.base import LLMClient, LLMError, LLMQuotaError
+from app.ai.base import LLMAuthError, LLMClient, LLMError, LLMQuotaError
 from app.ai.prompts.companion import build_companion_prompt
 from app.ai.prompts.discovery import build_discovery_prompt
 from app.ai.prompts.itinerary import build_itinerary_prompt
@@ -17,39 +17,150 @@ from app.schemas import Issue, Itinerary, TripRequest
 
 logger = logging.getLogger(__name__)
 
+# Gemini-compatible JSON response schema for guaranteed structured Itinerary output
+ITINERARY_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "OBJECT",
+    "required": ["title", "destination", "summary", "days"],
+    "properties": {
+        "title": {"type": "STRING"},
+        "destination": {"type": "STRING"},
+        "summary": {"type": "STRING"},
+        "generated_by": {"type": "STRING"},
+        "notice": {"type": "STRING"},
+        "days": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "required": ["day_number", "date", "theme", "activities"],
+                "properties": {
+                    "day_number": {"type": "INTEGER"},
+                    "date": {"type": "STRING"},
+                    "theme": {"type": "STRING"},
+                    "meal_suggestion": {"type": "STRING"},
+                    "accommodation_suggestion": {"type": "STRING"},
+                    "travel_suggestion": {"type": "STRING"},
+                    "travel_notes": {"type": "STRING"},
+                    "activities": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "required": [
+                                "id",
+                                "name",
+                                "category",
+                                "start_time",
+                                "end_time",
+                                "duration_minutes",
+                                "estimated_cost_inr",
+                                "latitude",
+                                "longitude",
+                                "is_outdoor",
+                                "source",
+                            ],
+                            "properties": {
+                                "id": {"type": "STRING"},
+                                "name": {"type": "STRING"},
+                                "category": {"type": "STRING"},
+                                "description": {"type": "STRING"},
+                                "suggested_location": {"type": "STRING"},
+                                "start_time": {"type": "STRING"},
+                                "end_time": {"type": "STRING"},
+                                "duration_minutes": {"type": "INTEGER"},
+                                "estimated_cost_inr": {"type": "NUMBER"},
+                                "cost_label": {"type": "STRING"},
+                                "latitude": {"type": "NUMBER"},
+                                "longitude": {"type": "NUMBER"},
+                                "is_outdoor": {"type": "BOOLEAN"},
+                                "source": {"type": "STRING"},
+                                "tips": {"type": "STRING"},
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    },
+}
+
+COMPANION_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "OBJECT",
+    "required": ["assistant_message", "operations"],
+    "properties": {
+        "assistant_message": {"type": "STRING"},
+        "operations": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "required": ["op", "day_number"],
+                "properties": {
+                    "op": {"type": "STRING"},
+                    "day_number": {"type": "INTEGER"},
+                    "target_day_number": {"type": "INTEGER"},
+                    "activity_id": {"type": "STRING"},
+                    "reason": {"type": "STRING"},
+                    "activity": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "id": {"type": "STRING"},
+                            "name": {"type": "STRING"},
+                            "category": {"type": "STRING"},
+                            "description": {"type": "STRING"},
+                            "suggested_location": {"type": "STRING"},
+                            "start_time": {"type": "STRING"},
+                            "end_time": {"type": "STRING"},
+                            "duration_minutes": {"type": "INTEGER"},
+                            "estimated_cost_inr": {"type": "NUMBER"},
+                            "cost_label": {"type": "STRING"},
+                            "latitude": {"type": "NUMBER"},
+                            "longitude": {"type": "NUMBER"},
+                            "is_outdoor": {"type": "BOOLEAN"},
+                            "source": {"type": "STRING"},
+                            "tips": {"type": "STRING"},
+                        },
+                    },
+                },
+            },
+        },
+    },
+}
+
 
 class GeminiLLMClient(LLMClient):
-    """Calls Gemini `generateContent` REST endpoint with JSON output mode."""
+    """Calls Google Gemini Generative Language REST endpoint with schema enforcement."""
 
     provider_name = "gemini"
 
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.0-flash",
-        timeout_seconds: float = 30.0,
+        model: str = "gemini-2.5-flash",
+        timeout_seconds: float = 35.0,
         max_retries: int = 2,
-        backoff_base_seconds: float = 0.5,
+        backoff_base_seconds: float = 0.6,
         http_client: httpx.Client | None = None,
     ) -> None:
         self.api_key = api_key.strip()
-        self.model = model
+        self.model = model.strip() or "gemini-2.5-flash"
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.backoff_base_seconds = backoff_base_seconds
         self._http_client = http_client
 
-    def _call(self, prompt: str) -> str:
+    def _call(self, prompt: str, *, response_schema: dict[str, Any] | None = None) -> str:
         if not self.api_key:
-            raise LLMError("LLM_API_KEY is missing for Gemini provider.")
+            raise LLMAuthError("GEMINI_API_KEY is missing for Gemini provider.")
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        gen_config: dict[str, Any] = {
+            "temperature": 0.4,
+            "responseMimeType": "application/json",
+        }
+        if response_schema is not None:
+            gen_config["responseSchema"] = response_schema
+
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.4,
-                "responseMimeType": "application/json",
-            },
+            "generationConfig": gen_config,
         }
         headers = {"Content-Type": "application/json", "x-goog-api-key": self.api_key}
 
@@ -70,7 +181,25 @@ class GeminiLLMClient(LLMClient):
                         logger.warning("Gemini returned 429; retrying in %.2fs", sleep_for)
                         time.sleep(sleep_for)
                         continue
-                    raise LLMQuotaError("Gemini free-tier quota or rate limit exceeded (HTTP 429).")
+                    raise LLMQuotaError(
+                        "Gemini API quota or rate limit exceeded (HTTP 429)."
+                    )
+
+                if resp.status_code in (401, 403):
+                    raise LLMAuthError(
+                        f"Gemini API rejected credentials (HTTP {resp.status_code}). Check GEMINI_API_KEY."
+                    )
+
+                if resp.status_code == 400:
+                    body_text = resp.text.lower()
+                    if "api_key_invalid" in body_text or "api key not valid" in body_text:
+                        raise LLMAuthError(
+                            "Gemini API key is invalid. Check GEMINI_API_KEY in your .env file."
+                        )
+                    raise LLMError(
+                        f"Gemini API rejected request (HTTP 400). Check GEMINI_MODEL='{self.model}'.",
+                        status_code=400,
+                    )
 
                 if resp.status_code >= 500 and attempt < self.max_retries:
                     time.sleep(self.backoff_base_seconds * (2**attempt))
@@ -90,16 +219,16 @@ class GeminiLLMClient(LLMClient):
                 if not parts or "text" not in parts[0]:
                     raise LLMError("Gemini response missing text content.")
                 return str(parts[0]["text"])
-            except LLMQuotaError:
-                raise
-            except LLMError:
+            except (LLMQuotaError, LLMAuthError, LLMError):
                 raise
             except (httpx.TimeoutException, httpx.RequestError) as exc:
                 last_error = exc
                 if attempt < self.max_retries:
                     time.sleep(self.backoff_base_seconds * (2**attempt))
                     continue
-                raise LLMError(f"Gemini request failed: {type(exc).__name__}", retryable=True) from exc
+                raise LLMError(
+                    f"Gemini request failed: {type(exc).__name__}", retryable=True
+                ) from exc
 
         raise LLMError(f"Gemini request failed after retries: {last_error}")
 
@@ -117,7 +246,8 @@ class GeminiLLMClient(LLMClient):
                 verified_places=verified_places,
                 weather_hint=weather_hint,
                 feedback=feedback,
-            )
+            ),
+            response_schema=ITINERARY_RESPONSE_SCHEMA,
         )
 
     def repair_itinerary_json(
@@ -126,7 +256,10 @@ class GeminiLLMClient(LLMClient):
         itinerary: Itinerary,
         issues: list[Issue],
     ) -> str:
-        return self._call(build_repair_prompt(request, itinerary, issues))
+        return self._call(
+            build_repair_prompt(request, itinerary, issues),
+            response_schema=ITINERARY_RESPONSE_SCHEMA,
+        )
 
     def generate_companion_patch_json(
         self,
@@ -134,7 +267,10 @@ class GeminiLLMClient(LLMClient):
         itinerary: Itinerary,
         instruction: str,
     ) -> str:
-        return self._call(build_companion_prompt(request, itinerary, instruction))
+        return self._call(
+            build_companion_prompt(request, itinerary, instruction),
+            response_schema=COMPANION_RESPONSE_SCHEMA,
+        )
 
     def generate_hidden_gems_json(self, destination: str, interests: list[str]) -> str:
         return self._call(build_discovery_prompt(destination, interests))

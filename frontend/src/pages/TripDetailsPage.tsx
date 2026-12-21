@@ -54,6 +54,12 @@ export const TripDetailsPage: React.FC = () => {
     enabled: Number.isFinite(tripId) && Boolean(tripQuery.data),
   });
 
+  const roadRouteQuery = useQuery({
+    queryKey: ['route', tripId, activeDay, tripQuery.data?.version_count],
+    queryFn: () => api.getRoadRoute(tripId, activeDay, 'driving'),
+    enabled: Number.isFinite(tripId) && Boolean(tripQuery.data) && activeTab === 'itinerary',
+  });
+
   const gemsQuery = useQuery({
     queryKey: ['gems', tripQuery.data?.destination],
     queryFn: () =>
@@ -312,7 +318,12 @@ export const TripDetailsPage: React.FC = () => {
               <VerdictBadge verdict={trip.reality_report_json.verdict} />
             </div>
 
-            <RouteMap activities={currentDay.activities} dayNumber={currentDay.day_number} />
+            <RouteMap
+              activities={currentDay.activities}
+              dayNumber={currentDay.day_number}
+              roadRoute={roadRouteQuery.data}
+              routeLoading={roadRouteQuery.isLoading}
+            />
 
             {/* Activity Cards */}
             <div className="space-y-3">

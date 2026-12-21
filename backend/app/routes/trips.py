@@ -48,6 +48,7 @@ from app.services.geo import (
 from app.services.places import OSMPlacesClient, PlacesClient
 from app.services.planner import generate_trip_plan
 from app.services.reality_checker import check_itinerary
+from app.services.routing import OSRMRoutingClient, RoutingClient
 from app.services.trip_service import (
     append_trip_version,
     delete_owned_trip,
@@ -71,6 +72,10 @@ def provide_weather_client() -> WeatherClient:
 
 def provide_places_client() -> PlacesClient:
     return OSMPlacesClient()
+
+
+def provide_routing_client() -> RoutingClient:
+    return OSRMRoutingClient()
 
 
 def _trip_anchor_coords(itinerary: Itinerary) -> tuple[float, float]:
@@ -266,7 +271,7 @@ def modify_trip(
 # --- Phase D: Weather, Adaptation, and Route Optimization ---
 
 
-@router.get("/{trip_id}/weather", summary="Fetch Open-Meteo forecast for a trip")
+@router.get("/{trip_id}/weather", summary="Fetch Open-Meteo current weather and forecast for a trip")
 def get_trip_weather(
     trip_id: int,
     db: Session = Depends(get_db),
@@ -279,6 +284,40 @@ def get_trip_weather(
     return weather_client.get_daily_forecast(
         lat, lon, date.fromisoformat(trip.start_date), date.fromisoformat(trip.end_date)
     )
+
+
+@router.get(
+    "/{trip_id}/route",
+    summary="Fetch real OSRM road route geometry, distance, and duration for a day",
+)
+def get_trip_day_route(
+    trip_id: int,
+    day_number: int = Query(default=1, ge=1, le=14),
+    profile: str = Query(default="driving", pattern="^(driving|walking|cycling)$"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    routing_client: RoutingClient = Depends(provide_routing_client),
+) -> dict[str, Any]:
+    trip = get_owned_trip(db, trip_id, current_user)
+    itin_obj = Itinerary.model_validate(trip.itinerary_json)
+    day = next((d for d in itin_obj.days if d.day_number == day_number), None)
+    if not day:
+        return {
+            "status": "unavailable",
+            "available": False,
+            "provider": "osrm",
+            "day_number": day_number,
+            "distance_type": "unavailable",
+            "distance_km": None,
+            "duration_minutes": None,
+            "geometry": None,
+            "legs": [],
+            "message": f"Day {day_number} does not exist in this trip.",
+            "attribution": "Road routing © OSRM / OpenStreetMap contributors",
+        }
+    stops = [(act.latitude, act.longitude) for act in day.activities]
+    route = routing_client.get_road_route(stops, profile=profile)
+    return {"day_number": day_number, "stop_count": len(stops), **route}
 
 
 @router.post(

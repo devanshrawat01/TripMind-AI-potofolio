@@ -140,12 +140,20 @@ def generate_trip_plan(
             reality.repair_attempted = True
 
     budget = calculate_budget(request, itinerary)
+    if fallback_message is not None:
+        generation_status = "fallback"
+    elif active_client.provider_name == "mock":
+        generation_status = "mock"
+    else:
+        generation_status = "ai"
+
     return TripPlan(
         request=request,
         itinerary=itinerary,
         reality_report=reality,
         budget_report=budget,
         provider_used=active_client.provider_name,
+        generation_status=generation_status,
         fallback_message=fallback_message,
         weather_summary=weather_summary or [],
     )
