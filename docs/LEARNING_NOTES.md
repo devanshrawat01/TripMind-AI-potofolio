@@ -18,3 +18,24 @@ Har phase ke baad yahan short notes add hote hain: kya banaya aur kaunse core so
   - **Alembic migrations:** Database schema changes ka Git-jaisa version control (`upgrade head`).
   - **Environment-based config (`pydantic-settings`):** Sirf `DATABASE_URL` badal ke SQLite se PostgreSQL pe shift ho sakte hain.
   - **Structured logging & global error handling:** Har error consistent JSON format me milta hai aur secrets logs me print nahi hote.
+
+## Phase B: Auth & Trip Management
+- **Kya banaya:** `security.py` (bcrypt + PyJWT), `deps.py`, `auth_service.py`, `trip_service.py`, `routes/health.py`, `routes/auth.py`, aur full authenticated Trip CRUD + versioning + duplicate + ownership checks.
+- **Concepts seekhe:**
+  - **Password hashing (`bcrypt`):** Passwords kabhi plain text me store nahi hote; random salt ke saath hash hota hai.
+  - **JWT (JSON Web Token):** Stateless authentication token jo har protected request ke `Authorization: Bearer` header me jaata hai.
+  - **Ownership authorization (`403 Forbidden`):** Login hona hi kaafi nahi — har user sirf apni trips dekh/edit/delete kar sakta hai.
+  - **Versioning:** Har edit `trip_versions` table me naya snapshot save karta hai.
+
+## Phase C: Real AI & Travel Companion
+- **Kya banaya:** Dedicated prompt templates (`app/ai/prompts/`), `GeminiLLMClient` (HTTP 429 retry/backoff + graceful mock fallback), `OllamaLLMClient` (local free AI), `factory.py`, aur `companion.py` (`POST /api/trips/{id}/modify`).
+- **Concepts seekhe:**
+  - **Generate -> Check -> Repair Loop:** Agar Reality Checker errors pakadta hai, AI ko errors wapas bhejke ek revision try hota hai.
+  - **Patch-based editing:** Travel Companion pura itinerary dubara generate nahi karta — sirf validated `add/remove/move/replace` patch lagata hai aur diff return karta hai.
+  - **Fake-based testing:** Tests me real API keys ya internet calls kabhi nahi hote (`httpx.MockTransport`).
+
+## Phase D: Weather, Places, Routing & Discovery
+- **Kya banaya:** `TTLCache`, `OpenMeteoClient` (no key), `OSMPlacesClient` (Nominatim throttling + Overpass POIs), `adaptation.py` (rain/heat indoor swap), route optimization endpoint, aur `discovery.py` (verified OSM places alag aur AI hidden gems alag).
+- **Concepts seekhe:**
+  - **API policy compliance:** User-Agent header, throttling (`>= 1.1s`), aur caching se free APIs block nahi hoti.
+  - **Honest data provenance:** Sirf real OSM responses ko `verified` mark karte hain; baaki sab `ai_suggested`.

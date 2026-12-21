@@ -1,39 +1,86 @@
-"""Minimal Step 0 FastAPI app (expanded in Phases A-D)."""
+"""TripMind AI FastAPI application entrypoint."""
 
-from fastapi import FastAPI
+from __future__ import annotations
 
-from app.ai.mock import MockLLMClient
-from app.schemas import (
-    BudgetCalcRequest,
-    BudgetReport,
-    CheckRequest,
-    HealthResponse,
-    RealityReport,
-    TripPlan,
-    TripRequest,
-)
-from app.services.budget import calculate_budget
-from app.services.planner import generate_trip_plan
-from app.services.reality_checker import check_itinerary
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="TripMind AI API", version="0.1.0")
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi.middleware import SlowAPIMiddleware
 
+from app.config import get_settings
+from app.database import init_db
+from app.errors import register_error_handlers
+from app.limiter import limiter
+from app.logging_config import setup_logging
+from app.routes import auth, discovery, health, public, trips
 
-@app.get("/api/health", response_model=HealthResponse, tags=["health"])
-def health_check() -> HealthResponse:
-    return HealthResponse(status="ok", app="TripMind AI", version="0.1.0", llm_provider="mock")
+settings = get_settings()
+setup_logging(settings.log_level)
 
 
-@app.post("/api/trips/generate", response_model=TripPlan, tags=["trips"])
-def generate_trip(request: TripRequest) -> TripPlan:
-    return generate_trip_plan(request, MockLLMClient())
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Initialize database schema on startup (and optional demo seed)."""
+    init_db()
+    if settings.demo_mode:
+        try:
+            from scripts.seed_demo import seed_demo_data
+
+            seed_demo_data()
+        except Exception:
+            pass
+    yield
 
 
-@app.post("/api/trips/check", response_model=RealityReport, tags=["trips"])
-def check_trip(payload: CheckRequest) -> RealityReport:
-    return check_itinerary(payload.itinerary, pace=payload.pace)
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title="TripMind AI API",
+        version=settings.app_version,
+        description=(
+            "Zero-cost AI travel planning platform with a deterministic Travel Reality Checker, "
+            "INR budget estimator/optimizer, AI Travel Companion patch editor, Open-Meteo weather "
+            "adaptation, and OpenStreetMap (Nominatim/Overpass) discovery.\n\n"
+            "**Honesty guarantees:** All costs are clearly labelled as estimates. "
+            "Places are marked `verified` only when returned by OpenStreetMap APIs."
+        ),
+        lifespan=lifespan,
+    )
+
+    # Rate limiting
+    application.state.limiter = limiter
+    application.add_middleware(SlowAPIMiddleware)
+
+    # CORS restricted to configured origins
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    # Basic security response headers
+    @application.middleware("http")
+    async def add_security_headers(request: Request, call_next) -> Response:
+        response: Response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
+    # Global consistent JSON error handlers
+    register_error_handlers(application)
+
+    # Register routers
+    application.include_router(health.router)
+    application.include_router(auth.router)
+    application.include_router(trips.router)
+    application.include_router(discovery.router)
+    application.include_router(public.router)
+
+    return application
 
 
-@app.post("/api/trips/budget", response_model=BudgetReport, tags=["trips"])
-def budget_trip(payload: BudgetCalcRequest) -> BudgetReport:
-    return calculate_budget(payload.request, payload.itinerary)
+app = create_app()
