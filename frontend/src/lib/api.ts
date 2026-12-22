@@ -56,7 +56,16 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError(
+      `Cannot reach the backend server at ${API_BASE_URL}. Make sure FastAPI is running on port 8000.`,
+      0,
+      'NETWORK_ERROR'
+    );
+  }
   if (res.status === 204) return undefined as T;
 
   let body: unknown = null;

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,13 @@ class Settings(BaseSettings):
 
     # Anchored to backend/tripmind.db by default so CWD differences never create split DBs
     database_url: str = DEFAULT_SQLITE_URL
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def default_blank_database_url(cls, value: object) -> str:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return DEFAULT_SQLITE_URL
+        return str(value).strip()
 
     jwt_secret_key: str = Field(default=DEV_JWT_PLACEHOLDER)
     jwt_algorithm: str = "HS256"

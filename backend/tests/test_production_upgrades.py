@@ -308,3 +308,12 @@ def test_overpass_dedup_and_1char_filter_and_categories():
     assert cats["City Hotel"] == "hotel"
     assert cats["SMS Hospital"] == "hospital"
     assert cats["HP Pump"] == "fuel"
+
+
+def test_blank_database_url_defaults_to_anchored_sqlite():
+    from app.config import DEFAULT_SQLITE_URL, Settings
+
+    s = Settings(database_url="", _env_file=None)  # type: ignore[call-arg]
+    assert s.database_url == DEFAULT_SQLITE_URL
+    s_ws = Settings(database_url="   ", _env_file=None)  # type: ignore[call-arg]
+    assert s_ws.database_url == DEFAULT_SQLITE_URL

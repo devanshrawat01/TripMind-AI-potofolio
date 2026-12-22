@@ -52,15 +52,6 @@ def create_app() -> FastAPI:
     application.state.limiter = limiter
     application.add_middleware(SlowAPIMiddleware)
 
-    # CORS restricted to configured origins
-    application.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
-    )
-
     # Basic security response headers
     @application.middleware("http")
     async def add_security_headers(request: Request, call_next) -> Response:
@@ -69,6 +60,15 @@ def create_app() -> FastAPI:
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
+
+    # CORS added last so it wraps outermost (ensures CORS headers on errors & preflights)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
     # Global consistent JSON error handlers
     register_error_handlers(application)
