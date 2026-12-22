@@ -49,6 +49,24 @@ export const DashboardPage: React.FC = () => {
       {error && (
         <ErrorBanner message={error instanceof Error ? error.message : 'Failed to load trips.'} />
       )}
+      {duplicateMutation.error && (
+        <ErrorBanner
+          message={
+            duplicateMutation.error instanceof Error
+              ? duplicateMutation.error.message
+              : 'Failed to duplicate trip.'
+          }
+        />
+      )}
+      {deleteMutation.error && (
+        <ErrorBanner
+          message={
+            deleteMutation.error instanceof Error
+              ? deleteMutation.error.message
+              : 'Failed to delete trip.'
+          }
+        />
+      )}
 
       {data && data.items.length === 0 && (
         <EmptyState

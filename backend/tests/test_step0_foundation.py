@@ -114,29 +114,35 @@ def test_budget_estimator_over_and_under():
 
 
 def test_step0_endpoints():
-    health = client.get("/api/health")
-    assert health.status_code == 200
-    assert health.json()["status"] == "ok"
+    from app.deps import provide_llm_client
 
-    req = _sample_request().model_dump(mode="json")
-    gen = client.post("/api/trips/generate", json=req)
-    assert gen.status_code == 200
-    body = gen.json()
-    assert body["provider_used"] == "mock"
-    assert "[MOCK]" in body["itinerary"]["days"][0]["activities"][0]["name"]
-    assert body["reality_report"]["score"] >= 80
-    assert body["budget_report"]["is_estimate"] is True
+    app.dependency_overrides[provide_llm_client] = lambda: MockLLMClient()
+    try:
+        health = client.get("/api/health")
+        assert health.status_code == 200
+        assert health.json()["status"] == "ok"
 
-    chk = client.post(
-        "/api/trips/check",
-        json={"itinerary": body["itinerary"], "pace": "balanced"},
-    )
-    assert chk.status_code == 200
-    assert chk.json()["verdict"] == "realistic"
+        req = _sample_request().model_dump(mode="json")
+        gen = client.post("/api/trips/generate", json=req)
+        assert gen.status_code == 200
+        body = gen.json()
+        assert body["provider_used"] == "mock"
+        assert "[MOCK]" in body["itinerary"]["days"][0]["activities"][0]["name"]
+        assert body["reality_report"]["score"] >= 80
+        assert body["budget_report"]["is_estimate"] is True
 
-    bdg = client.post(
-        "/api/trips/budget",
-        json={"request": req, "itinerary": body["itinerary"]},
-    )
-    assert bdg.status_code == 200
-    assert bdg.json()["currency"] == "INR"
+        chk = client.post(
+            "/api/trips/check",
+            json={"itinerary": body["itinerary"], "pace": "balanced"},
+        )
+        assert chk.status_code == 200
+        assert chk.json()["verdict"] == "realistic"
+
+        bdg = client.post(
+            "/api/trips/budget",
+            json={"request": req, "itinerary": body["itinerary"]},
+        )
+        assert bdg.status_code == 200
+        assert bdg.json()["currency"] == "INR"
+    finally:
+        app.dependency_overrides.pop(provide_llm_client, None)

@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # AI Provider configuration (supports both GEMINI_* and legacy LLM_* env names)
     llm_provider: Literal["mock", "gemini", "ollama"] = "mock"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     llm_api_key: str = ""
     llm_model: str = ""
     llm_timeout_seconds: float = 35.0
@@ -105,8 +105,8 @@ class Settings(BaseSettings):
 
     @property
     def effective_gemini_model(self) -> str:
-        """Prefer GEMINI_MODEL, falling back to legacy LLM_MODEL or gemini-2.5-flash."""
-        return (self.llm_model or self.gemini_model or "gemini-2.5-flash").strip()
+        """Prefer GEMINI_MODEL, falling back to legacy LLM_MODEL or gemini-3.5-flash-lite."""
+        return (self.llm_model or self.gemini_model or "gemini-3.5-flash-lite").strip()
 
     @property
     def effective_llm_provider(self) -> Literal["mock", "gemini", "ollama"]:

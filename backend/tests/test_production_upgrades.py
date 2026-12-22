@@ -317,3 +317,51 @@ def test_blank_database_url_defaults_to_anchored_sqlite():
     assert s.database_url == DEFAULT_SQLITE_URL
     s_ws = Settings(database_url="   ", _env_file=None)  # type: ignore[call-arg]
     assert s_ws.database_url == DEFAULT_SQLITE_URL
+
+
+def test_gemini_404_and_thought_part_handling():
+    from datetime import date
+
+    from app.ai.base import LLMError
+    from app.ai.gemini import GeminiLLMClient
+    from app.schemas import TripRequest
+
+    req = TripRequest(
+        origin="Delhi",
+        destination="Jaipur",
+        start_date=date(2027, 4, 1),
+        end_date=date(2027, 4, 2),
+        budget_inr=25000,
+    )
+
+    def handler_404(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": {"message": "model not found"}})
+
+    with httpx.Client(transport=httpx.MockTransport(handler_404)) as fake_http:
+        gem = GeminiLLMClient(api_key="test-key", model="bad-model", max_retries=0, http_client=fake_http)
+        with pytest.raises(LLMError) as exc_info:
+            gem.generate_itinerary_json(req)
+    assert "404" in str(exc_info.value)
+    assert "gemini-3.5-flash-lite" in str(exc_info.value)
+
+    def handler_thought(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "thinking...", "thought": True},
+                                {"text": '{"ok": true}', "thoughtSignature": "abc"},
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler_thought)) as fake_http:
+        gem = GeminiLLMClient(api_key="test-key", model="gemini-3.5-flash-lite", http_client=fake_http)
+        out = gem.generate_itinerary_json(req)
+    assert out == '{"ok": true}'

@@ -41,6 +41,7 @@ export const TripDetailsPage: React.FC = () => {
   const [budgetUpdating, setBudgetUpdating] = useState(false);
   const [previewBudget, setPreviewBudget] = useState<BudgetReport | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const tripQuery = useQuery({
     queryKey: ['trip', tripId],
@@ -92,6 +93,7 @@ export const TripDetailsPage: React.FC = () => {
   const budgetReport = previewBudget || trip.budget_report_json;
 
   const handleCompanion = async (instruction: string) => {
+    setActionError(null);
     setCompanionSending(true);
     try {
       const res = await api.modifyTrip(tripId, instruction);
@@ -104,6 +106,7 @@ export const TripDetailsPage: React.FC = () => {
   };
 
   const handleOptimize = async (dayNumber?: number) => {
+    setActionError(null);
     setOptimizing(true);
     try {
       const res = await api.optimizeRoute(tripId, dayNumber, true);
@@ -111,24 +114,30 @@ export const TripDetailsPage: React.FC = () => {
         qc.setQueryData(['trip', tripId], res.trip);
         setPreviewBudget(null);
       }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to optimize route.');
     } finally {
       setOptimizing(false);
     }
   };
 
   const handleAdapt = async () => {
+    setActionError(null);
     setAdapting(true);
     try {
       const res = await api.adaptTrip(tripId);
       qc.setQueryData(['trip', tripId], res.trip);
       setAdaptMessage(res.message);
       setPreviewBudget(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to adapt itinerary for weather.');
     } finally {
       setAdapting(false);
     }
   };
 
   const handleBudgetSlider = async (newBudget: number, apply: boolean) => {
+    setActionError(null);
     setBudgetUpdating(true);
     try {
       const updated = await api.reoptimizeBudget(tripId, newBudget, apply);
@@ -138,19 +147,26 @@ export const TripDetailsPage: React.FC = () => {
       } else {
         setPreviewBudget(updated);
       }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update target budget.');
     } finally {
       setBudgetUpdating(false);
     }
   };
 
   const handleShare = async () => {
-    const res = await api.shareTrip(tripId);
-    const fullUrl = `${window.location.origin}${res.share_path}`;
+    setActionError(null);
     try {
-      await navigator.clipboard.writeText(fullUrl);
-      setShareMsg(`Public read-only link copied: ${fullUrl}`);
-    } catch {
-      setShareMsg(`Share link ready: ${fullUrl}`);
+      const res = await api.shareTrip(tripId);
+      const fullUrl = `${window.location.origin}${res.share_path}`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        setShareMsg(`Public read-only link copied: ${fullUrl}`);
+      } catch {
+        setShareMsg(`Share link ready: ${fullUrl}`);
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to create share link.');
     }
   };
 
@@ -225,6 +241,7 @@ export const TripDetailsPage: React.FC = () => {
       </div>
 
       {/* Notices */}
+      {actionError && <ErrorBanner message={actionError} />}
       {trip.fallback_message && <ErrorBanner message={trip.fallback_message} tone="warn" />}
       {itinerary.notice && <ErrorBanner message={itinerary.notice} tone="warn" />}
       {shareMsg && (
@@ -368,6 +385,9 @@ export const TripDetailsPage: React.FC = () => {
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         <SourceBadge source={act.source} />
+                        {act.suggested_location && (
+                          <span className="text-[11px] text-slate-500">{act.suggested_location}</span>
+                        )}
                         <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                           <MapPin className="h-3 w-3" />
                           {act.latitude.toFixed(3)}, {act.longitude.toFixed(3)}
@@ -378,6 +398,38 @@ export const TripDetailsPage: React.FC = () => {
                 </article>
               ))}
             </div>
+
+            {(currentDay.meal_suggestion ||
+              currentDay.accommodation_suggestion ||
+              currentDay.travel_suggestion ||
+              currentDay.travel_notes) && (
+              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600 shadow-card sm:grid-cols-2">
+                {currentDay.meal_suggestion && (
+                  <div>
+                    <p className="font-semibold text-slate-800">Meal suggestions (AI)</p>
+                    <p className="mt-0.5">{currentDay.meal_suggestion}</p>
+                  </div>
+                )}
+                {currentDay.accommodation_suggestion && (
+                  <div>
+                    <p className="font-semibold text-slate-800">Stay suggestions (AI)</p>
+                    <p className="mt-0.5">{currentDay.accommodation_suggestion}</p>
+                  </div>
+                )}
+                {currentDay.travel_suggestion && (
+                  <div>
+                    <p className="font-semibold text-slate-800">Local transit tip</p>
+                    <p className="mt-0.5">{currentDay.travel_suggestion}</p>
+                  </div>
+                )}
+                {currentDay.travel_notes && (
+                  <div>
+                    <p className="font-semibold text-slate-800">Day notes</p>
+                    <p className="mt-0.5">{currentDay.travel_notes}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Reality Panel + Budget Panel + AI Companion */}

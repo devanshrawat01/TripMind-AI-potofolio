@@ -15,7 +15,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.ai.gemini import GeminiLLMClient
-from app.schemas import Itinerary, TripRequest
+from app.schemas import TripRequest
 from app.services.places import OSMPlacesClient, _geo_cache, _poi_cache
 from app.services.routing import OSRMRoutingClient, _route_cache
 from app.services.weather import OpenMeteoClient, _weather_cache
@@ -130,11 +130,19 @@ def test_live_osrm_road_routing():
 
 @pytest.mark.live
 def test_live_gemini_itinerary_generation():
-    api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY") or "").strip()
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    settings = get_settings()
+    api_key = (
+        os.getenv("GEMINI_API_KEY")
+        or os.getenv("LLM_API_KEY")
+        or settings.effective_gemini_api_key
+    ).strip()
     if not api_key:
         pytest.skip("BLOCKED: GEMINI_API_KEY is not configured in this environment.")
 
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL") or settings.effective_gemini_model
     req = TripRequest(
         origin="Delhi",
         destination="Jaipur",
@@ -146,7 +154,12 @@ def test_live_gemini_itinerary_generation():
         pace="relaxed",
         interests=["heritage", "food"],
     )
-    raw = GeminiLLMClient(api_key=api_key, model=model).generate_itinerary_json(req)
-    itin = Itinerary.model_validate_json(raw)
-    assert len(itin.days) == 2
-    assert len(itin.days[0].activities) >= 1
+    from app.services.planner import generate_trip_plan
+
+    plan = generate_trip_plan(req, GeminiLLMClient(api_key=api_key, model=model))
+    assert plan.provider_used == "gemini", f"Expected gemini, got {plan.provider_used}: {plan.fallback_message}"
+    assert plan.generation_status == "ai"
+    assert plan.fallback_message is None
+    assert len(plan.itinerary.days) == 2
+    assert len(plan.itinerary.days[0].activities) >= 1
+    assert "[MOCK]" not in plan.itinerary.days[0].activities[0].name

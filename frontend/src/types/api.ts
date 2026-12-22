@@ -29,6 +29,7 @@ export interface Activity {
   longitude: number;
   is_outdoor: boolean;
   source: DataSource;
+  suggested_location?: string | null;
   tips?: string | null;
 }
 
@@ -38,6 +39,10 @@ export interface DayPlan {
   theme: string;
   activities: Activity[];
   weather_note?: string | null;
+  meal_suggestion?: string | null;
+  accommodation_suggestion?: string | null;
+  travel_suggestion?: string | null;
+  travel_notes?: string | null;
 }
 
 export interface Itinerary {

@@ -60,7 +60,20 @@ ITINERARY_RESPONSE_SCHEMA: dict[str, Any] = {
                             "properties": {
                                 "id": {"type": "STRING"},
                                 "name": {"type": "STRING"},
-                                "category": {"type": "STRING"},
+                                "category": {
+                                    "type": "STRING",
+                                    "enum": [
+                                        "sightseeing",
+                                        "food",
+                                        "nature",
+                                        "culture",
+                                        "shopping",
+                                        "adventure",
+                                        "nightlife",
+                                        "relaxation",
+                                        "transit",
+                                    ],
+                                },
                                 "description": {"type": "STRING"},
                                 "suggested_location": {"type": "STRING"},
                                 "start_time": {"type": "STRING"},
@@ -71,7 +84,7 @@ ITINERARY_RESPONSE_SCHEMA: dict[str, Any] = {
                                 "latitude": {"type": "NUMBER"},
                                 "longitude": {"type": "NUMBER"},
                                 "is_outdoor": {"type": "BOOLEAN"},
-                                "source": {"type": "STRING"},
+                                "source": {"type": "STRING", "enum": ["verified", "ai_suggested"]},
                                 "tips": {"type": "STRING"},
                             },
                         },
@@ -93,7 +106,7 @@ COMPANION_RESPONSE_SCHEMA: dict[str, Any] = {
                 "type": "OBJECT",
                 "required": ["op", "day_number"],
                 "properties": {
-                    "op": {"type": "STRING"},
+                    "op": {"type": "STRING", "enum": ["add", "remove", "move", "replace"]},
                     "day_number": {"type": "INTEGER"},
                     "target_day_number": {"type": "INTEGER"},
                     "activity_id": {"type": "STRING"},
@@ -103,7 +116,20 @@ COMPANION_RESPONSE_SCHEMA: dict[str, Any] = {
                         "properties": {
                             "id": {"type": "STRING"},
                             "name": {"type": "STRING"},
-                            "category": {"type": "STRING"},
+                            "category": {
+                                "type": "STRING",
+                                "enum": [
+                                    "sightseeing",
+                                    "food",
+                                    "nature",
+                                    "culture",
+                                    "shopping",
+                                    "adventure",
+                                    "nightlife",
+                                    "relaxation",
+                                    "transit",
+                                ],
+                            },
                             "description": {"type": "STRING"},
                             "suggested_location": {"type": "STRING"},
                             "start_time": {"type": "STRING"},
@@ -114,7 +140,7 @@ COMPANION_RESPONSE_SCHEMA: dict[str, Any] = {
                             "latitude": {"type": "NUMBER"},
                             "longitude": {"type": "NUMBER"},
                             "is_outdoor": {"type": "BOOLEAN"},
-                            "source": {"type": "STRING"},
+                            "source": {"type": "STRING", "enum": ["verified", "ai_suggested"]},
                             "tips": {"type": "STRING"},
                         },
                     },
@@ -133,14 +159,14 @@ class GeminiLLMClient(LLMClient):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash-lite",
         timeout_seconds: float = 35.0,
         max_retries: int = 2,
         backoff_base_seconds: float = 0.6,
         http_client: httpx.Client | None = None,
     ) -> None:
         self.api_key = api_key.strip()
-        self.model = model.strip() or "gemini-2.5-flash"
+        self.model = model.strip() or "gemini-3.5-flash-lite"
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.backoff_base_seconds = backoff_base_seconds
@@ -201,6 +227,13 @@ class GeminiLLMClient(LLMClient):
                         status_code=400,
                     )
 
+                if resp.status_code == 404:
+                    raise LLMError(
+                        f"Gemini model '{self.model}' was not found or is unavailable (HTTP 404). "
+                        "Update GEMINI_MODEL in .env (e.g. 'gemini-3.5-flash-lite').",
+                        status_code=404,
+                    )
+
                 if resp.status_code >= 500 and attempt < self.max_retries:
                     time.sleep(self.backoff_base_seconds * (2**attempt))
                     continue
@@ -216,9 +249,15 @@ class GeminiLLMClient(LLMClient):
                 if not candidates:
                     raise LLMError("Gemini returned no candidates.")
                 parts = candidates[0].get("content", {}).get("parts") or []
-                if not parts or "text" not in parts[0]:
+                # Skip internal reasoning parts on thinking models; prefer actual JSON/text output
+                text_parts = [
+                    str(p["text"])
+                    for p in parts
+                    if isinstance(p, dict) and "text" in p and not p.get("thought")
+                ]
+                if not text_parts:
                     raise LLMError("Gemini response missing text content.")
-                return str(parts[0]["text"])
+                return text_parts[-1]
             except (LLMQuotaError, LLMAuthError, LLMError):
                 raise
             except (httpx.TimeoutException, httpx.RequestError) as exc:
