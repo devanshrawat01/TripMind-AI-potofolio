@@ -16,35 +16,35 @@ export function exportTripToPdf(params: {
   const { title, destination, startDate, endDate, travelers, itinerary, reality, budget } = params;
   const doc = new jsPDF();
 
-  // Header
-  doc.setFillColor(15, 118, 110);
-  doc.rect(0, 0, 210, 28, 'F');
-  doc.setTextColor(255, 255, 255);
+  // Header (deep forest green)
+  doc.setFillColor(38, 60, 50);
+  doc.rect(0, 0, 210, 30, 'F');
+  doc.setTextColor(241, 235, 221);
   doc.setFontSize(18);
-  doc.text('TripMind AI', 14, 12);
-  doc.setFontSize(11);
-  doc.text(`${title} (${destination})`, 14, 21);
+  doc.text('TRIPMIND.', 14, 13);
+  doc.setFontSize(10);
+  doc.text(`${title}  ·  ${destination}`, 14, 22);
 
   // Meta
-  doc.setTextColor(17, 24, 39);
+  doc.setTextColor(48, 59, 64);
   doc.setFontSize(10);
-  doc.text(`Dates: ${startDate} to ${endDate}   |   Travelers: ${travelers}`, 14, 36);
+  doc.text(`Dates: ${startDate} to ${endDate}   |   Travellers: ${travelers}`, 14, 38);
   doc.text(
     `Reality Score: ${reality.score}/100 (${reality.verdict.toUpperCase()})   |   Local Travel: ${reality.total_distance_km} km`,
     14,
-    42
+    44
   );
-  doc.setTextColor(180, 83, 9);
+  doc.setTextColor(185, 111, 72);
   doc.setFontSize(9);
   doc.text(
     'Note: All prices below are estimates (INR), not live quotes. Verify hours & bookings locally.',
     14,
-    48
+    50
   );
 
   // Budget Summary Table
   autoTable(doc, {
-    startY: 53,
+    startY: 55,
     head: [['Budget Category', 'Estimated Cost (INR)']],
     body: [
       ['Accommodation (estimate)', formatINR(budget.breakdown.accommodation_inr)],
@@ -57,7 +57,7 @@ export function exportTripToPdf(params: {
       ['Per Person (estimate)', formatINR(budget.per_person_inr)],
     ],
     theme: 'striped',
-    headStyles: { fillColor: [15, 118, 110] },
+    headStyles: { fillColor: [38, 60, 50] },
     styles: { fontSize: 9 },
   });
 

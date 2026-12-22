@@ -4,22 +4,34 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        serif: ['"Cormorant Garamond"', 'Georgia', 'Cambria', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
-        ink: '#111827',
-        mist: '#F6F7F9',
-        brand: {
-          50: '#EEF7F6',
-          100: '#D4ECE8',
-          500: '#0F766E',
-          600: '#0D655E',
-          700: '#0B534D',
+        ivory: '#F1EBDD',
+        paper: '#FAF7F0',
+        forest: {
+          DEFAULT: '#263C32',
+          light: '#334E42',
+          dark: '#1B2B24',
         },
-        amberwarn: '#B45309',
+        terracotta: {
+          DEFAULT: '#B96F48',
+          light: '#C98560',
+          dark: '#9C5936',
+        },
+        stone: {
+          DEFAULT: '#A6A18C',
+          light: '#C9C4B2',
+          muted: '#7E7966',
+        },
+        slateink: {
+          DEFAULT: '#303B40',
+          light: '#526066',
+        },
       },
       boxShadow: {
-        card: '0 1px 2px rgba(17,24,39,0.04), 0 8px 24px -16px rgba(17,24,39,0.12)',
+        editorial: '0 18px 42px -28px rgba(38, 60, 50, 0.28)',
       },
     },
   },

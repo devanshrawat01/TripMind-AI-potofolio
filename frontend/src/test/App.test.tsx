@@ -22,11 +22,12 @@ function renderWithProviders(ui: React.ReactNode, initialPath = '/') {
 }
 
 describe('TripMind AI key UI flows', () => {
-  it('renders honest Landing page value proposition', () => {
+  it('renders editorial TRIPMIND Landing page value proposition', () => {
     renderWithProviders(<LandingPage />);
-    expect(screen.getByText(/fit in real life/i)).toBeInTheDocument();
+    expect(screen.getByText(/Travel is not a checklist/i)).toBeInTheDocument();
     expect(screen.getByText(/Travel Reality Checker/i)).toBeInTheDocument();
     expect(screen.getByText(/Verified vs AI Badges/i)).toBeInTheDocument();
+    expect(screen.getByText(/Featured Collections/i)).toBeInTheDocument();
   });
 
   it('shows honest Verified vs AI and Estimate badges', () => {

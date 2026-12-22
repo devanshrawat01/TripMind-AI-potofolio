@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquarePlus, Send, Sparkles } from 'lucide-react';
+import { Feather, Send, Sparkles } from 'lucide-react';
 import type { DiffItem } from '../types/api';
 
 interface ChatMessage {
@@ -33,7 +33,7 @@ export const CompanionPanel: React.FC<CompanionPanelProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Tell me what to tweak — I apply minimal add/remove/move/replace patches without regenerating your whole trip.',
+      text: 'Request a quiet revision below. I amend your itinerary with surgical add, remove, move, or replace edits — preserving everything you already love.',
     },
   ]);
 
@@ -65,54 +65,56 @@ export const CompanionPanel: React.FC<CompanionPanelProps> = ({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-          <MessageSquarePlus className="h-4 w-4" />
+    <section className="border editorial-rule bg-paper p-6">
+      <div className="flex items-center gap-3 border-b editorial-rule pb-4">
+        <span className="flex h-8 w-8 items-center justify-center border border-forest/25 bg-ivory text-terracotta">
+          <Feather className="h-4 w-4" />
         </span>
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">AI Travel Companion</h3>
-          <p className="text-[11px] text-slate-500">Patch-based editor with diff & version history</p>
+          <h3 className="font-serif text-xl font-medium text-forest">AI Travel Companion</h3>
+          <p className="text-[10px] uppercase tracking-[0.16em] text-stone-muted">
+            Editorial patch editor · diff &amp; versions
+          </p>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="mt-4 flex flex-wrap gap-1.5">
         {QUICK_PROMPTS.map((q) => (
           <button
             key={q}
             type="button"
             onClick={() => setInput(q)}
-            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-600 transition hover:border-brand-500 hover:text-brand-700"
+            className="border border-stone/45 bg-ivory px-2.5 py-1 text-[11px] text-slateink transition hover:border-terracotta hover:text-terracotta-dark"
           >
             {q}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+      <div className="mt-4 max-h-72 space-y-2.5 overflow-y-auto pr-1">
         {messages.map((m, i) => (
           <div
             key={i}
-            className={`rounded-xl px-3.5 py-2.5 text-xs ${
+            className={`px-4 py-3 text-xs leading-relaxed ${
               m.role === 'user'
-                ? 'ml-8 bg-slate-900 text-white'
-                : 'mr-4 border border-slate-200/80 bg-slate-50 text-slate-800'
+                ? 'ml-8 bg-forest text-ivory'
+                : 'mr-4 border-l-2 border-terracotta bg-ivory text-slateink'
             }`}
           >
-            <p className="leading-relaxed">{m.text}</p>
+            <p>{m.text}</p>
             {m.fallback && (
-              <p className="mt-1.5 rounded bg-amber-100 px-2 py-1 text-[11px] text-amber-900">
+              <p className="mt-2 border border-terracotta/40 bg-terracotta/10 px-2.5 py-1.5 text-[11px] text-forest">
                 {m.fallback}
               </p>
             )}
             {m.diff && m.diff.length > 0 && (
-              <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
-                <p className="flex items-center gap-1 font-semibold text-brand-700">
+              <div className="mt-2.5 space-y-1 border-t editorial-rule pt-2">
+                <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-terracotta-dark">
                   <Sparkles className="h-3 w-3" />
                   Applied diff:
                 </p>
                 {m.diff.map((d, idx) => (
-                  <p key={idx} className="font-mono text-[11px] text-slate-700">
+                  <p key={idx} className="font-mono text-[11px] text-forest">
                     [{d.op.toUpperCase()}] {d.summary}
                   </p>
                 ))}
@@ -127,21 +129,21 @@ export const CompanionPanel: React.FC<CompanionPanelProps> = ({
           e.preventDefault();
           void submit(input);
         }}
-        className="mt-3 flex gap-2"
+        className="mt-4 flex border-b border-forest/40 pb-1"
       >
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="e.g., Add a sunset viewpoint on day 1..."
-          className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          className="flex-1 bg-transparent px-1 py-2 text-sm text-forest placeholder:text-stone-muted outline-none"
         />
         <button
           type="submit"
           disabled={sending || !input.trim()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-brand-600 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 bg-forest px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ivory transition hover:bg-terracotta disabled:opacity-50"
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-3 w-3" />
           {sending ? '...' : 'Apply'}
         </button>
       </form>

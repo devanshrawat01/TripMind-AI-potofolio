@@ -12,6 +12,8 @@ export interface TripRequest {
   budget_tier: BudgetTier;
   pace: TravelPace;
   interests: string[];
+  accommodation_preference?: string | null;
+  transport_preference?: string | null;
   notes?: string | null;
 }
 

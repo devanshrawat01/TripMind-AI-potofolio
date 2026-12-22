@@ -39,26 +39,26 @@ export const ChecklistTab: React.FC<ChecklistTabProps> = ({ tripId, items, isLoa
   const doneCount = items.filter((i) => packed[i.id]).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border editorial-rule bg-paper p-5">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">Smart Packing Checklist</h3>
-          <p className="text-xs text-slate-500">
-            Generated from your itinerary categories and weather forecast (saved locally offline).
+          <p className="editorial-kicker">Field Dispatch Preparation</p>
+          <h3 className="mt-1 font-serif text-2xl font-medium text-forest">
+            Packing &amp; Travel Ledger
+          </h3>
+          <p className="mt-1 text-xs text-slateink-light">
+            Derived from your itinerary categories and forecast weather (saved offline locally).
           </p>
         </div>
-        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-          {doneCount} / {items.length} packed
+        <span className="border border-forest/35 bg-ivory px-4 py-1.5 font-serif text-lg font-medium text-forest">
+          {doneCount} / {items.length} <span className="italic text-stone-muted">packed</span>
         </span>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {Object.entries(grouped).map(([category, list]) => (
-          <div
-            key={category}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card"
-          >
-            <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div key={category} className="border editorial-rule bg-paper p-5">
+            <h4 className="editorial-kicker mb-3 border-b editorial-rule pb-2 text-forest">
               {category}
             </h4>
             <div className="space-y-2">
@@ -69,22 +69,24 @@ export const ChecklistTab: React.FC<ChecklistTabProps> = ({ tripId, items, isLoa
                     key={item.id}
                     type="button"
                     onClick={() => setPacked((p) => ({ ...p, [item.id]: !p[item.id] }))}
-                    className="flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-slate-50"
+                    className="flex w-full items-start gap-3 px-1.5 py-2 text-left transition hover:bg-ivory/70"
                   >
                     {isDone ? (
-                      <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                      <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
                     ) : (
-                      <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <Square className="mt-0.5 h-4 w-4 shrink-0 text-stone" />
                     )}
                     <div>
                       <p
                         className={`text-sm font-medium ${
-                          isDone ? 'text-slate-400 line-through' : 'text-slate-800'
+                          isDone ? 'text-stone-muted line-through' : 'text-forest'
                         }`}
                       >
                         {item.label}
                       </p>
-                      <p className="text-[11px] text-slate-500">{item.reason}</p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-slateink-light">
+                        {item.reason}
+                      </p>
                     </div>
                   </button>
                 );

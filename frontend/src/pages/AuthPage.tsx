@@ -42,17 +42,41 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-card">
-        <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-medium">
+    <div className="mx-auto grid max-w-5xl overflow-hidden border border-stone/50 bg-paper shadow-editorial md:grid-cols-12">
+      {/* Editorial Cover Photo */}
+      <div className="relative hidden bg-forest md:col-span-5 md:block">
+        <img
+          src="/images/dest-kyoto.jpg"
+          alt="Quiet morning street in Kyoto"
+          className="h-full w-full object-cover opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-forest/90 via-forest/25 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-8 text-ivory">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-terracotta-light">
+            TRIPMIND. Journal
+          </p>
+          <p className="mt-3 font-serif text-3xl italic leading-snug">
+            “Travel is not a checklist. It’s a feeling.”
+          </p>
+          <p className="mt-3 text-[11px] uppercase tracking-[0.16em] text-ivory/70">
+            Kyoto · 35.0116° N
+          </p>
+        </div>
+      </div>
+
+      {/* Form Sheet */}
+      <div className="p-8 sm:p-12 md:col-span-7">
+        <div className="flex border-b editorial-rule">
           <button
             type="button"
             onClick={() => {
               setError(null);
               setParams({ mode: 'login' });
             }}
-            className={`flex-1 rounded-lg py-2 transition ${
-              mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+            className={`mr-8 border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${
+              mode === 'login'
+                ? 'border-terracotta text-forest'
+                : 'border-transparent text-stone-muted hover:text-forest'
             }`}
           >
             Log in
@@ -63,31 +87,36 @@ export const AuthPage: React.FC = () => {
               setError(null);
               setParams({ mode: 'register' });
             }}
-            className={`flex-1 rounded-lg py-2 transition ${
-              mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+            className={`border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${
+              mode === 'register'
+                ? 'border-terracotta text-forest'
+                : 'border-transparent text-stone-muted hover:text-forest'
             }`}
           >
             Create account
           </button>
         </div>
 
-        <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="mt-8 font-serif text-4xl font-normal text-forest">
           {mode === 'login' ? 'Welcome back' : 'Create your free account'}
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Save itineraries, track edits, and share read-only trip links.
+        <p className="mt-2 text-sm text-slateink-light">
+          Save itineraries, track revisions, and share read-only travel dispatches.
         </p>
 
         {error && (
-          <div className="mt-4">
+          <div className="mt-5">
             <ErrorBanner message={error} />
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-7 space-y-6">
           {mode === 'register' && (
             <div>
-              <label htmlFor="full-name" className="block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="full-name"
+                className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-muted"
+              >
                 Full name
               </label>
               <input
@@ -97,13 +126,16 @@ export const AuthPage: React.FC = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className="mt-1.5 w-full border-b border-stone/70 bg-transparent py-2.5 text-sm text-forest placeholder:text-stone outline-none transition focus:border-terracotta"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="email"
+              className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-muted"
+            >
               Email address
             </label>
             <input
@@ -113,12 +145,15 @@ export const AuthPage: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              className="mt-1.5 w-full border-b border-stone/70 bg-transparent py-2.5 text-sm text-forest placeholder:text-stone outline-none transition focus:border-terracotta"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="password"
+              className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-muted"
+            >
               Password
             </label>
             <input
@@ -128,14 +163,14 @@ export const AuthPage: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              className="mt-1.5 w-full border-b border-stone/70 bg-transparent py-2.5 text-sm text-forest placeholder:text-stone outline-none transition focus:border-terracotta"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-brand-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-60"
+            className="w-full bg-forest py-3.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-ivory transition hover:bg-terracotta disabled:opacity-60"
           >
             {submitting
               ? 'Please wait...'
@@ -145,10 +180,10 @@ export const AuthPage: React.FC = () => {
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
-          Recruiter demo mode? After running the seed script, log in with{' '}
-          <span className="font-mono text-slate-700">demo@tripmind.ai</span> /{' '}
-          <span className="font-mono text-slate-700">DemoPass123!</span>
+        <div className="mt-8 border-t editorial-rule pt-4 text-xs text-stone-muted">
+          Demo journal account:{' '}
+          <span className="font-mono text-forest">demo@tripmind.ai</span> /{' '}
+          <span className="font-mono text-forest">DemoPass123!</span>
         </div>
       </div>
     </div>

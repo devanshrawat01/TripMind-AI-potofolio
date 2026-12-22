@@ -12,7 +12,12 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { destinationGradient, formatINR, formatShortDate } from '../lib/format';
+import {
+  destinationCoordinatesCaption,
+  destinationPhoto,
+  formatINR,
+  formatShortDate,
+} from '../lib/format';
 import { exportTripToPdf } from '../lib/pdf';
 import type { BudgetReport } from '../types/api';
 import { EstimateBadge, SourceBadge, VerdictBadge } from '../components/Badges';
@@ -171,71 +176,83 @@ export const TripDetailsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Back link */}
+    <div className="space-y-8">
       <Link
         to="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+        className="editorial-link text-[11px] font-semibold uppercase tracking-[0.2em] text-forest hover:text-terracotta"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to trips
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to journal
       </Link>
 
-      {/* Hero Banner */}
-      <div
-        className={`rounded-3xl bg-gradient-to-br ${destinationGradient(
-          trip.destination
-        )} p-6 text-white shadow-card sm:p-8`}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium opacity-90">
-              <span className="rounded-full bg-white/20 px-2.5 py-0.5">{trip.destination}</span>
-              <span className="inline-flex items-center gap-1">
-                <Users className="h-3.5 w-3.5" /> {trip.travelers} traveler(s)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <History className="h-3.5 w-3.5" /> v{trip.version_count}
-              </span>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 uppercase tracking-wide">
+      {/* Editorial Cover Banner */}
+      <div className="relative overflow-hidden border border-stone/50 bg-forest text-ivory shadow-editorial">
+        <img
+          src={destinationPhoto(trip.destination)}
+          alt={trip.destination}
+          className="h-72 w-full object-cover opacity-75 sm:h-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-forest/95 via-forest/45 to-forest/20" />
+
+        <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-ivory/85">
+            <span>{destinationCoordinatesCaption(trip.destination)}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="border border-ivory/35 bg-forest/60 px-2.5 py-0.5 backdrop-blur-sm">
                 {trip.provider_used} mode
               </span>
+              <span className="inline-flex items-center gap-1 border border-ivory/35 bg-forest/60 px-2.5 py-0.5 backdrop-blur-sm">
+                <History className="h-3 w-3" /> v{trip.version_count}
+              </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{trip.title}</h1>
-            <p className="max-w-2xl text-sm opacity-90">{itinerary.summary}</p>
-            <p className="text-xs opacity-80">
-              {formatShortDate(trip.start_date)} – {formatShortDate(trip.end_date)}
-            </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/25"
-            >
-              <Share2 className="h-4 w-4" />
-              Share
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                exportTripToPdf({
-                  title: trip.title,
-                  destination: trip.destination,
-                  startDate: trip.start_date,
-                  endDate: trip.end_date,
-                  travelers: trip.travelers,
-                  itinerary,
-                  reality: trip.reality_report_json,
-                  budget: budgetReport,
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100"
-            >
-              <Download className="h-4 w-4" />
-              Export PDF
-            </button>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-terracotta-light">
+                {trip.destination} · {formatShortDate(trip.start_date)} –{' '}
+                {formatShortDate(trip.end_date)}
+              </p>
+              <h1 className="font-serif text-4xl font-normal leading-tight text-ivory sm:text-6xl">
+                {trip.title}
+              </h1>
+              <p className="max-w-2xl text-xs leading-relaxed text-ivory/85 sm:text-sm">
+                {itinerary.summary}
+              </p>
+              <p className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-ivory/75">
+                <Users className="h-3.5 w-3.5" /> {trip.travelers} traveller(s)
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-1.5 border border-ivory/50 bg-forest/50 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ivory backdrop-blur-sm transition hover:border-ivory hover:bg-ivory hover:text-forest"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  exportTripToPdf({
+                    title: trip.title,
+                    destination: trip.destination,
+                    startDate: trip.start_date,
+                    endDate: trip.end_date,
+                    travelers: trip.travelers,
+                    itinerary,
+                    reality: trip.reality_report_json,
+                    budget: budgetReport,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 bg-terracotta px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ivory transition hover:bg-terracotta-dark"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export PDF
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -245,12 +262,12 @@ export const TripDetailsPage: React.FC = () => {
       {trip.fallback_message && <ErrorBanner message={trip.fallback_message} tone="warn" />}
       {itinerary.notice && <ErrorBanner message={itinerary.notice} tone="warn" />}
       {shareMsg && (
-        <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-2.5 text-xs font-medium text-brand-700 break-all">
+        <div className="break-all border-l-2 border-forest bg-paper px-4 py-3 text-xs text-forest">
           {shareMsg}
         </div>
       )}
 
-      {/* Weather Strip */}
+      {/* Atmosphere / Weather Strip */}
       <WeatherStrip
         weather={weatherQuery.data}
         onAdapt={handleAdapt}
@@ -258,23 +275,23 @@ export const TripDetailsPage: React.FC = () => {
         adaptMessage={adaptMessage}
       />
 
-      {/* Primary Section Tabs */}
-      <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 text-sm font-medium shadow-sm w-fit">
+      {/* Editorial Underline Tabs */}
+      <div className="flex gap-8 border-b editorial-rule">
         {(
           [
-            ['itinerary', 'Itinerary & Map'],
+            ['itinerary', 'Itinerary & Cartography'],
             ['gems', 'Hidden Gems'],
-            ['checklist', 'Packing Checklist'],
+            ['checklist', 'Packing Ledger'],
           ] as Array<[ActiveTab, string]>
         ).map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setActiveTab(key)}
-            className={`rounded-xl px-4 py-2 text-xs sm:text-sm transition ${
+            className={`border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${
               activeTab === key
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-terracotta text-forest'
+                : 'border-transparent text-stone-muted hover:text-forest'
             }`}
           >
             {label}
@@ -299,35 +316,45 @@ export const TripDetailsPage: React.FC = () => {
       )}
 
       {activeTab === 'itinerary' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Column: Day Tabs + Activity Cards + Map */}
-          <div className="space-y-5 lg:col-span-7">
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {itinerary.days.map((day) => (
-                <button
-                  key={day.day_number}
-                  type="button"
-                  onClick={() => setActiveDay(day.day_number)}
-                  className={`shrink-0 rounded-xl border px-4 py-2 text-left text-xs transition ${
-                    currentDay.day_number === day.day_number
-                      ? 'border-brand-500 bg-brand-500 text-white shadow-sm'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <p className="font-semibold">Day {day.day_number}</p>
-                  <p className="opacity-80">{day.date.slice(5)}</p>
-                </button>
-              ))}
+        <div className="grid gap-10 lg:grid-cols-12">
+          {/* Left Column: Day Selector + Vintage Map + Editorial Timeline */}
+          <div className="space-y-8 lg:col-span-7">
+            <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+              {itinerary.days.map((day) => {
+                const selected = currentDay.day_number === day.day_number;
+                return (
+                  <button
+                    key={day.day_number}
+                    type="button"
+                    onClick={() => setActiveDay(day.day_number)}
+                    className={`shrink-0 border px-5 py-2.5 text-left transition ${
+                      selected
+                        ? 'border-forest bg-forest text-ivory'
+                        : 'border-stone/50 bg-paper text-forest hover:border-terracotta'
+                    }`}
+                  >
+                    <p className="font-serif text-xl italic leading-none">
+                      Day {String(day.day_number).padStart(2, '0')}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.14em] opacity-75">
+                      {day.date.slice(5)}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b editorial-rule pb-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Day {currentDay.day_number}: {currentDay.theme}
+                <p className="editorial-kicker text-terracotta">
+                  Chapter {String(currentDay.day_number).padStart(2, '0')}
+                </p>
+                <h2 className="mt-1 font-serif text-4xl font-normal text-forest">
+                  {currentDay.theme}
                 </h2>
                 {currentDay.weather_note && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-500">
-                    <Umbrella className="h-3.5 w-3.5 text-sky-600" />
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs italic text-slateink-light">
+                    <Umbrella className="h-3.5 w-3.5 text-terracotta" />
                     {currentDay.weather_note}
                   </p>
                 )}
@@ -342,32 +369,42 @@ export const TripDetailsPage: React.FC = () => {
               routeLoading={roadRouteQuery.isLoading}
             />
 
-            {/* Activity Cards */}
-            <div className="space-y-3">
-              {currentDay.activities.map((act, idx) => (
-                <article
-                  key={act.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card transition hover:border-slate-300"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
+            {/* Editorial Vertical Timeline */}
+            <div className="relative pl-6 sm:pl-8">
+              <div className="absolute bottom-4 left-[11px] top-4 w-[1px] bg-stone/55 sm:left-[15px]" />
+
+              <div className="space-y-6">
+                {currentDay.activities.map((act, idx) => (
+                  <article key={act.id} className="relative">
+                    <span
+                      className={`absolute -left-6 top-5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ivory font-serif text-xs font-semibold text-ivory sm:-left-8 sm:h-8 sm:w-8 sm:text-sm ${
+                        idx === 0 ? 'bg-terracotta' : 'bg-forest'
+                      }`}
+                    >
                       {idx + 1}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
+
+                    <div className="border editorial-rule bg-paper p-5 transition hover:border-forest/50 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{act.name}</h3>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span className="inline-flex items-center gap-1 font-medium text-brand-700">
-                              <Clock className="h-3.5 w-3.5" />
+                          <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta-dark">
+                            <Clock className="h-3 w-3" />
+                            <span>
                               {act.start_time} – {act.end_time}
                             </span>
-                            <span className="capitalize">{act.category}</span>
-                            <span>{act.is_outdoor ? 'Outdoor' : 'Indoor'}</span>
+                            <span className="text-stone">·</span>
+                            <span className="text-stone-muted">{act.category}</span>
+                            <span className="text-stone">·</span>
+                            <span className="text-stone-muted">
+                              {act.is_outdoor ? 'Outdoor' : 'Indoor'}
+                            </span>
                           </p>
+                          <h3 className="mt-1.5 font-serif text-2xl font-medium text-forest">
+                            {act.name}
+                          </h3>
                         </div>
                         <div className="flex flex-col items-end gap-1">
-                          <span className="text-xs font-semibold text-slate-800">
+                          <span className="font-serif text-xl font-medium text-forest">
                             {formatINR(act.estimated_cost_inr)}
                           </span>
                           <EstimateBadge label={act.cost_label || 'estimate'} />
@@ -375,65 +412,70 @@ export const TripDetailsPage: React.FC = () => {
                       </div>
 
                       {act.description && (
-                        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                        <p className="mt-3 text-sm leading-relaxed text-slateink-light">
                           {act.description}
                         </p>
                       )}
                       {act.tips && (
-                        <p className="mt-1.5 text-[11px] text-slate-500">💡 {act.tips}</p>
+                        <p className="mt-3 border-l-2 border-stone/60 pl-3 text-xs italic text-stone-muted">
+                          {act.tips}
+                        </p>
                       )}
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <div className="mt-4 flex flex-wrap items-center gap-3 border-t editorial-rule pt-3">
                         <SourceBadge source={act.source} />
                         {act.suggested_location && (
-                          <span className="text-[11px] text-slate-500">{act.suggested_location}</span>
+                          <span className="text-[11px] text-slateink-light">
+                            {act.suggested_location}
+                          </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] tracking-[0.1em] text-stone-muted">
                           <MapPin className="h-3 w-3" />
                           {act.latitude.toFixed(3)}, {act.longitude.toFixed(3)}
                         </span>
                       </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ))}
+              </div>
             </div>
 
+            {/* Day-Level Editorial Notes */}
             {(currentDay.meal_suggestion ||
               currentDay.accommodation_suggestion ||
               currentDay.travel_suggestion ||
               currentDay.travel_notes) && (
-              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600 shadow-card sm:grid-cols-2">
+              <div className="grid gap-5 border-y editorial-rule bg-paper p-6 text-xs text-slateink-light sm:grid-cols-2">
                 {currentDay.meal_suggestion && (
                   <div>
-                    <p className="font-semibold text-slate-800">Meal suggestions (AI)</p>
-                    <p className="mt-0.5">{currentDay.meal_suggestion}</p>
+                    <p className="editorial-kicker text-terracotta">Table &amp; Meals (AI)</p>
+                    <p className="mt-1.5 leading-relaxed">{currentDay.meal_suggestion}</p>
                   </div>
                 )}
                 {currentDay.accommodation_suggestion && (
                   <div>
-                    <p className="font-semibold text-slate-800">Stay suggestions (AI)</p>
-                    <p className="mt-0.5">{currentDay.accommodation_suggestion}</p>
+                    <p className="editorial-kicker text-terracotta">Where to Rest (AI)</p>
+                    <p className="mt-1.5 leading-relaxed">{currentDay.accommodation_suggestion}</p>
                   </div>
                 )}
                 {currentDay.travel_suggestion && (
                   <div>
-                    <p className="font-semibold text-slate-800">Local transit tip</p>
-                    <p className="mt-0.5">{currentDay.travel_suggestion}</p>
+                    <p className="editorial-kicker text-forest">Local Transit</p>
+                    <p className="mt-1.5 leading-relaxed">{currentDay.travel_suggestion}</p>
                   </div>
                 )}
                 {currentDay.travel_notes && (
                   <div>
-                    <p className="font-semibold text-slate-800">Day notes</p>
-                    <p className="mt-0.5">{currentDay.travel_notes}</p>
+                    <p className="editorial-kicker text-forest">Field Notes</p>
+                    <p className="mt-1.5 leading-relaxed">{currentDay.travel_notes}</p>
                   </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* Right Column: Reality Panel + Budget Panel + AI Companion */}
-          <div className="space-y-5 lg:col-span-5">
+          {/* Right Column: Reality Panel + Budget Ledger + AI Companion */}
+          <div className="space-y-6 lg:col-span-5">
             <RealityPanel
               report={trip.reality_report_json}
               onApplyReorder={handleOptimize}

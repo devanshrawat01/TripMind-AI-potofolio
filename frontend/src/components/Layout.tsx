@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, LogOut, Plus, Scale } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isHome = location.pathname === '/';
 
   const handleLogout = () => {
     logout();
@@ -14,76 +15,70 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-mist text-ink">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm transition group-hover:bg-brand-600">
-              <Compass className="h-5 w-5" />
+    <div className="min-h-screen flex flex-col bg-ivory text-slateink">
+      {/* Editorial Masthead */}
+      <header className="sticky top-0 z-30 border-b editorial-rule bg-ivory/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
+          <Link to={user ? '/dashboard' : '/'} className="group flex items-baseline gap-2.5">
+            <span className="font-serif text-[26px] font-semibold tracking-[0.14em] text-forest transition-colors group-hover:text-terracotta">
+              TRIPMIND<span className="text-terracotta">.</span>
             </span>
-            <div className="leading-tight">
-              <span className="block text-base font-semibold tracking-tight text-slate-900">
-                TripMind <span className="text-brand-600">AI</span>
-              </span>
-              <span className="hidden text-[11px] text-slate-500 sm:block">
-                Realistic plans · Honest estimates
-              </span>
-            </div>
+            <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-stone-muted md:inline">
+              No. 01 · Field Journal
+            </span>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3">
+          <nav className="flex items-center gap-5 sm:gap-7">
             {user ? (
               <>
                 <Link
                   to="/dashboard"
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  className={`editorial-link text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
                     location.pathname === '/dashboard'
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'text-terracotta'
+                      : 'text-forest hover:text-terracotta'
                   }`}
                 >
-                  Trips
+                  Journal
                 </Link>
                 <Link
                   to="/compare"
-                  className={`hidden items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition sm:inline-flex ${
+                  className={`editorial-link hidden text-[11px] font-semibold uppercase tracking-[0.18em] transition sm:inline-flex ${
                     location.pathname === '/compare'
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'text-terracotta'
+                      : 'text-forest hover:text-terracotta'
                   }`}
                 >
-                  <Scale className="h-4 w-4" />
                   Compare
                 </Link>
                 <Link
                   to="/trips/new"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-600"
+                  className="bg-forest px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ivory transition hover:bg-terracotta"
                 >
-                  <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">New Trip</span>
+                  New Journey
                 </Link>
                 <button
                   onClick={handleLogout}
                   title="Log out"
                   aria-label="Log out"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  className="inline-flex items-center gap-1.5 border border-stone/50 px-2.5 py-2 text-forest transition hover:border-forest hover:bg-forest hover:text-ivory"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-3.5 w-3.5" />
                 </button>
               </>
             ) : (
               <>
                 <Link
                   to="/auth?mode=login"
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                  className="editorial-link text-[11px] font-semibold uppercase tracking-[0.18em] text-forest transition hover:text-terracotta"
                 >
-                  Log in
+                  Sign In
                 </Link>
                 <Link
                   to="/auth?mode=register"
-                  className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-600"
+                  className="bg-forest px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-ivory transition hover:bg-terracotta"
                 >
-                  Get started
+                  Plan a Journey
                 </Link>
               </>
             )}
@@ -91,12 +86,81 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main
+        className={
+          isHome
+            ? 'w-full flex-1'
+            : 'mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 sm:py-12 lg:px-12'
+        }
+      >
+        {children}
+      </main>
 
-      <footer className="border-t border-slate-200/70 bg-white/70">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>TripMind AI · Built with free open-source tools (FastAPI, React, Leaflet, Open-Meteo, OSM).</p>
-          <p>All costs are INR estimates only. Verify timings & quotes before booking.</p>
+      {/* Deep Forest Editorial Footer */}
+      <footer className="mt-16 border-t border-forest/20 bg-forest text-ivory">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12">
+          <div className="grid gap-10 border-b border-ivory/15 pb-12 md:grid-cols-12">
+            <div className="md:col-span-6 space-y-4">
+              <p className="font-serif text-4xl font-medium tracking-[0.12em] text-ivory sm:text-5xl">
+                TRIPMIND<span className="text-terracotta">.</span>
+              </p>
+              <p className="font-serif text-xl italic text-ivory/80">
+                “Travel is not a checklist. It’s a feeling.”
+              </p>
+              <p className="max-w-md text-xs leading-relaxed text-ivory/65">
+                An editorial travel planner uniting Gemini AI narratives with deterministic
+                travel-time audits, live Open-Meteo forecasts, OpenStreetMap discovery, and genuine
+                OSRM road geometry.
+              </p>
+            </div>
+
+            <div className="md:col-span-3 space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-light">
+                Navigation
+              </p>
+              <ul className="space-y-2 text-sm text-ivory/80">
+                <li>
+                  <Link to="/" className="editorial-link hover:text-terracotta-light">
+                    Cover &amp; Dispatches
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={user ? '/trips/new' : '/auth?mode=register'}
+                    className="editorial-link hover:text-terracotta-light"
+                  >
+                    Commission a Trip
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={user ? '/dashboard' : '/auth?mode=login'}
+                    className="editorial-link hover:text-terracotta-light"
+                  >
+                    Saved Journeys
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-3 space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-light">
+                Editorial Honesty
+              </p>
+              <p className="text-xs leading-relaxed text-ivory/70">
+                All budgets are INR estimates, never live quotes. Only OpenStreetMap API records
+                carry the <span className="text-ivory">Verified</span> mark.
+              </p>
+              <p className="pt-2 text-[11px] uppercase tracking-[0.18em] text-stone-light">
+                Zero-Cost · Open Cartography
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2 text-[11px] tracking-[0.06em] text-ivory/55 sm:flex-row sm:items-center sm:justify-between">
+            <span>© {new Date().getFullYear()} TRIPMIND. Travel Journal &amp; Route Atelier.</span>
+            <span>Maps © OpenStreetMap · Routing © OSRM · Weather © Open-Meteo</span>
+          </div>
         </div>
       </footer>
     </div>

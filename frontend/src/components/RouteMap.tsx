@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { Compass } from 'lucide-react';
 import type { Activity, RoadRouteResponse } from '../types/api';
 import { formatINR } from '../lib/format';
 
@@ -33,7 +34,6 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     }
 
     const map = mapRef.current;
-    // Clear previous markers, polylines & GeoJSON route layers
     map.eachLayer((layer) => {
       if (layer instanceof L.Marker || layer instanceof L.Polyline || layer instanceof L.GeoJSON) {
         map.removeLayer(layer);
@@ -46,16 +46,17 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       coords.push(point);
       const icon = L.divIcon({
         className: '',
-        html: `<div class="tripmind-marker" style="width:28px;height:28px;">${idx + 1}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        html: `<div class="tripmind-marker ${idx === 0 ? 'tripmind-marker--first' : ''}" style="width:30px;height:30px;">${idx + 1}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
       });
       L.marker(point, { icon })
         .bindPopup(
-          `<div style="min-width:160px">
-            <strong>${idx + 1}. ${act.name}</strong><br/>
-            <span style="color:#475569">${act.start_time}–${act.end_time}</span><br/>
-            <span style="color:#0f766e">Est. ${formatINR(act.estimated_cost_inr)}</span>
+          `<div style="min-width:170px;font-family:'Plus Jakarta Sans',sans-serif">
+            <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#B96F48;margin-bottom:2px">Stop 0${idx + 1}</div>
+            <strong style="font-family:'Cormorant Garamond',serif;font-size:17px;color:#263C32">${act.name}</strong><br/>
+            <span style="color:#526066;font-size:11px">${act.start_time}–${act.end_time}</span><br/>
+            <span style="color:#263C32;font-size:11px;font-weight:600">Est. ${formatINR(act.estimated_cost_inr)}</span>
           </div>`
         )
         .addTo(map);
@@ -71,9 +72,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         } as GeoJSON.Feature,
         {
           style: {
-            color: '#0F766E',
-            weight: 4,
-            opacity: 0.9,
+            color: '#B96F48',
+            weight: 3.5,
+            opacity: 0.92,
           },
         }
       ).addTo(map);
@@ -82,16 +83,15 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         bounds = bounds.extend(geoBounds);
       }
     } else if (coords.length >= 2) {
-      // Honest visual distinction: dashed line indicates straight connector, NOT a road route
       L.polyline(coords, {
-        color: '#64748B',
-        weight: 2.5,
-        opacity: 0.7,
-        dashArray: '6 8',
+        color: '#263C32',
+        weight: 2,
+        opacity: 0.55,
+        dashArray: '5 8',
       }).addTo(map);
     }
 
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    map.fitBounds(bounds, { padding: [38, 38], maxZoom: 14 });
   }, [activities, dayNumber, roadRoute]);
 
   useEffect(() => {
@@ -105,40 +105,53 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
   if (activities.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-500">
-        No stops on Day {dayNumber} to map yet.
+      <div className="flex h-64 items-center justify-center border border-dashed border-stone/60 bg-paper text-sm italic text-stone-muted">
+        No stops charted for Day {dayNumber} yet.
       </div>
     );
   }
 
+  const first = activities[0];
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-slate-700">Day {dayNumber} Route Map (OSM)</span>
-          {routeLoading ? (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-              Loading road route...
-            </span>
-          ) : roadRoute?.available && roadRoute.distance_km !== null ? (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              Road route (OSRM): {roadRoute.distance_km.toFixed(1)} km · ~{roadRoute.duration_minutes} min
-            </span>
-          ) : (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
-              Road route unavailable (straight connector shown)
-            </span>
-          )}
+    <div className="border border-stone/60 bg-paper p-2 shadow-editorial">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b editorial-rule px-3 py-2.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-[0.18em] text-forest">
+            <Compass className="h-3.5 w-3.5 text-terracotta" />
+            Plate {String(dayNumber).padStart(2, '0')} · Cartography
+          </span>
+          <span className="hidden text-[10px] tracking-[0.12em] text-stone-muted sm:inline">
+            {first.latitude.toFixed(3)}°N, {first.longitude.toFixed(3)}°E
+          </span>
         </div>
-        <span>{activities.length} stop(s)</span>
+        {routeLoading ? (
+          <span className="text-[10px] uppercase tracking-[0.14em] text-stone-muted">
+            Charting road route...
+          </span>
+        ) : roadRoute?.available && roadRoute.distance_km !== null ? (
+          <span className="border border-forest/30 bg-forest/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-forest">
+            Road route (OSRM): {roadRoute.distance_km.toFixed(1)} km · ~{roadRoute.duration_minutes}{' '}
+            min
+          </span>
+        ) : (
+          <span className="border border-terracotta/45 bg-terracotta/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-terracotta-dark">
+            Road route unavailable (straight connector shown)
+          </span>
+        )}
       </div>
+
       <div
         ref={containerRef}
         className="h-72 w-full sm:h-80"
         aria-label={`Map for Day ${dayNumber}`}
       />
+
+      <div className="flex items-center justify-between border-t editorial-rule px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-stone-muted">
+        <span>{activities.length} pinned stop(s)</span>
+        <span>OpenStreetMap · Vintage Tone</span>
+      </div>
       {!routeLoading && roadRoute && !roadRoute.available && roadRoute.message && (
-        <p className="border-t border-slate-100 bg-amber-50/60 px-4 py-1.5 text-[11px] text-amber-900">
+        <p className="border-t editorial-rule bg-terracotta/10 px-3 py-2 text-[11px] text-forest">
           {roadRoute.message}
         </p>
       )}

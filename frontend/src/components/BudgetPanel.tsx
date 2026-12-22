@@ -19,7 +19,7 @@ interface BudgetPanelProps {
   updating?: boolean;
 }
 
-const COLORS = ['#0F766E', '#0D9488', '#334155', '#64748B', '#F59E0B', '#CBD5E1'];
+const COLORS = ['#263C32', '#B96F48', '#303B40', '#A6A18C', '#7E7966', '#C9C4B2'];
 
 export const BudgetPanel: React.FC<BudgetPanelProps> = ({
   report,
@@ -40,53 +40,62 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
   ];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="border editorial-rule bg-paper p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b editorial-rule pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Budget Estimator (INR)
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="editorial-kicker">Ledger &amp; Estimate (INR)</p>
             <EstimateBadge label="All prices are estimates" />
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-slate-900">
+          <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+            <span className="font-serif text-4xl font-medium text-forest">
               {formatINR(report.total_estimated_inr)}
             </span>
-            <span className="text-xs text-slate-500">
-              ({formatINR(report.per_person_inr)} / person)
+            <span className="text-xs italic text-stone-muted">
+              {formatINR(report.per_person_inr)} per traveller
             </span>
           </div>
         </div>
         <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+          className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
             report.within_budget
-              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-              : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+              ? 'border-forest/35 bg-forest/10 text-forest'
+              : 'border-[#8A3B2B]/40 bg-[#8A3B2B]/10 text-[#6E2D20]'
           }`}
         >
           {report.within_budget
-            ? `${formatINR(report.difference_inr)} under budget`
-            : `${formatINR(Math.abs(report.difference_inr))} over budget`}
+            ? `${formatINR(report.difference_inr)} under`
+            : `${formatINR(Math.abs(report.difference_inr))} over`}
         </span>
       </div>
 
-      {/* Breakdown Chart */}
-      <div className="mt-5 h-52 w-full">
+      {/* Editorial Bar Breakdown */}
+      <div className="mt-5 h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+          <BarChart data={chartData} margin={{ top: 8, right: 6, left: -12, bottom: 0 }}>
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 10, fill: '#526066', fontFamily: 'Plus Jakarta Sans' }}
+              axisLine={{ stroke: '#A6A18C' }}
+              tickLine={false}
+            />
             <YAxis
-              tick={{ fontSize: 11, fill: '#64748B' }}
+              tick={{ fontSize: 10, fill: '#7E7966', fontFamily: 'Plus Jakarta Sans' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => `₹${Math.round(v / 1000)}k`}
             />
             <Tooltip
               formatter={(value: number) => [formatINR(value), 'Estimate']}
-              contentStyle={{ borderRadius: 12, borderColor: '#E2E8F0', fontSize: 12 }}
+              contentStyle={{
+                borderRadius: 0,
+                backgroundColor: '#FAF7F0',
+                borderColor: '#A6A18C',
+                fontSize: 12,
+                color: '#263C32',
+              }}
             />
-            <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+            <Bar dataKey="value" radius={[0, 0, 0, 0]}>
               {chartData.map((_, idx) => (
                 <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
               ))}
@@ -95,15 +104,17 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
         </ResponsiveContainer>
       </div>
 
-      {/* Interactive Live Budget Slider */}
+      {/* Live Budget Slider */}
       {onBudgetPreview && (
-        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+        <div className="mt-5 border border-stone/45 bg-ivory p-4">
+          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
             <span className="flex items-center gap-1.5">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-brand-600" />
-              Live budget slider
+              <SlidersHorizontal className="h-3.5 w-3.5 text-terracotta" />
+              Adjust Target Budget
             </span>
-            <span className="font-semibold text-brand-700">{formatINR(sliderValue)}</span>
+            <span className="font-serif text-lg font-medium tracking-normal text-terracotta-dark">
+              {formatINR(sliderValue)}
+            </span>
           </div>
           <input
             type="range"
@@ -112,15 +123,15 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
             step={1000}
             value={sliderValue}
             onChange={(e) => setSliderValue(Number(e.target.value))}
-            className="mt-2.5 w-full accent-teal-700"
+            className="editorial-slider mt-3 w-full"
             aria-label="Adjust target budget in INR"
           />
-          <div className="mt-2 flex flex-wrap justify-end gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               disabled={updating}
               onClick={() => onBudgetPreview(sliderValue, false)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="border border-forest/35 bg-transparent px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-forest transition hover:border-forest hover:bg-forest/5 disabled:opacity-60"
             >
               Preview
             </button>
@@ -128,7 +139,7 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
               type="button"
               disabled={updating}
               onClick={() => onBudgetPreview(sliderValue, true)}
-              className="rounded-lg bg-brand-500 px-3 py-1 text-xs font-medium text-white hover:bg-brand-600 disabled:opacity-60"
+              className="bg-forest px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ivory transition hover:bg-terracotta disabled:opacity-60"
             >
               {updating ? 'Updating...' : 'Apply target'}
             </button>
@@ -138,24 +149,22 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
 
       {/* Savings Suggestions */}
       {report.suggestions.length > 0 && (
-        <div className="mt-5 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Optimization ideas
-          </p>
+        <div className="mt-5 space-y-2.5">
+          <p className="editorial-kicker">Notes on Economy</p>
           {report.suggestions.map((s, idx) => (
             <div
               key={idx}
-              className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs"
+              className="flex items-start justify-between gap-3 border-b editorial-rule pb-2.5 text-xs last:border-b-0"
             >
               <div className="flex items-start gap-2">
-                <TrendingDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
+                <TrendingDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta" />
                 <div>
-                  <p className="font-semibold text-slate-800">{s.title}</p>
-                  <p className="mt-0.5 text-slate-500">{s.description}</p>
+                  <p className="font-semibold text-forest">{s.title}</p>
+                  <p className="mt-0.5 leading-relaxed text-slateink-light">{s.description}</p>
                 </div>
               </div>
               {s.estimated_savings_inr > 0 && (
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                <span className="shrink-0 border border-forest/30 bg-forest/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-forest">
                   Save ~{formatINR(s.estimated_savings_inr)}
                 </span>
               )}
@@ -164,12 +173,11 @@ export const BudgetPanel: React.FC<BudgetPanelProps> = ({
         </div>
       )}
 
-      {/* Transparent Assumptions */}
-      <details className="mt-4 text-xs text-slate-500">
-        <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900">
+      <details className="mt-4 border-t editorial-rule pt-3 text-xs text-stone-muted">
+        <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.16em] text-forest hover:text-terracotta">
           View estimate assumptions ({report.assumptions.length})
         </summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+        <ul className="mt-2.5 list-disc space-y-1 pl-5 leading-relaxed text-slateink-light">
           {report.assumptions.map((a, i) => (
             <li key={i}>{a}</li>
           ))}

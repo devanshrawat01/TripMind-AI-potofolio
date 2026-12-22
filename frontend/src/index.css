@@ -7,27 +7,154 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #f1ebdd;
+    color: #303b40;
   }
+
   body {
-    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f1ebdd;
+    background-image: radial-gradient(rgba(38, 60, 50, 0.03) 0.75px, transparent 0.75px);
+    background-size: 22px 22px;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
   }
 }
 
+/* Editorial hairline utilities */
+.editorial-rule {
+  border-color: rgba(166, 161, 140, 0.48);
+}
+
+.editorial-kicker {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7e7966;
+}
+
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.editorial-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 0;
+  background-color: currentColor;
+  transition: width 0.28s ease;
+}
+
+.editorial-link:hover::after {
+  width: 100%;
+}
+
+/* Vintage cartographic Leaflet styling */
 .leaflet-container {
   z-index: 1;
-  border-radius: 1rem;
-  font-family: 'Inter', system-ui, sans-serif;
+  border-radius: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: #e9e2d2;
+}
+
+.leaflet-tile-pane {
+  filter: sepia(0.24) saturate(0.76) contrast(0.95) brightness(0.98);
+}
+
+.leaflet-popup-content-wrapper {
+  background: #faf7f0;
+  color: #263c32;
+  border: 1px solid rgba(166, 161, 140, 0.55);
+  border-radius: 0;
+  box-shadow: 0 12px 28px -18px rgba(38, 60, 50, 0.45);
+}
+
+.leaflet-popup-tip {
+  background: #faf7f0;
 }
 
 .tripmind-marker {
-  background: #0f766e;
-  color: #ffffff;
-  border: 2px solid #ffffff;
+  background: #263c32;
+  color: #f1ebdd;
+  border: 1.5px solid #f1ebdd;
   border-radius: 9999px;
-  font-weight: 700;
-  font-size: 12px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.35);
+  box-shadow: 0 4px 12px rgba(38, 60, 50, 0.35);
+}
+
+.tripmind-marker--first {
+  background: #b96f48;
+}
+
+/* Range input tuned to terracotta & stone */
+input[type='range'].editorial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: rgba(166, 161, 140, 0.55);
+  outline: none;
+}
+
+input[type='range'].editorial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #b96f48;
+  border: 2px solid #f1ebdd;
+  box-shadow: 0 0 0 1px #b96f48;
+  cursor: pointer;
+}
+
+input[type='range'].editorial-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #b96f48;
+  border: 2px solid #f1ebdd;
+  box-shadow: 0 0 0 1px #b96f48;
+  cursor: pointer;
+}
+
+/* Subtle horizontal scrollbar hide */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-rise {
+  animation: fadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

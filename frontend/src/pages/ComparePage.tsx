@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Scale, Trophy } from 'lucide-react';
+import { Award } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatINR } from '../lib/format';
 import type { CompareResponse } from '../types/api';
@@ -20,7 +20,7 @@ export const ComparePage: React.FC = () => {
   const runCompare = async () => {
     setError(null);
     if (!idA || !idB || idA === idB) {
-      setError('Pick two different trips to compare.');
+      setError('Please select two distinct journeys to compare.');
       return;
     }
     setComparing(true);
@@ -38,31 +38,30 @@ export const ComparePage: React.FC = () => {
   const items = tripsQuery.data?.items || [];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900">
-          <Scale className="h-6 w-6 text-brand-600" />
-          Compare Trips
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Compare two itineraries on Reality Score, estimated INR cost, distance, and travel time.
+    <div className="mx-auto max-w-5xl space-y-8">
+      <div className="border-b editorial-rule pb-6">
+        <p className="editorial-kicker text-terracotta">Side-by-Side Ledger</p>
+        <h1 className="mt-2 font-serif text-5xl font-normal text-forest">Compare Journeys</h1>
+        <p className="mt-2 text-sm text-slateink-light">
+          Weigh two itineraries across Reality Score, estimated INR spend, distance, and transit
+          rhythm.
         </p>
       </div>
 
       {items.length < 2 ? (
         <EmptyState
-          title="Need at least two trips"
-          description="Generate or duplicate a trip from your dashboard to compare plans side by side."
+          title="Two journeys required"
+          description="Commission or duplicate a trip from your journal to set two routes side by side."
         />
       ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-          <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
+        <div className="border editorial-rule bg-paper p-6 sm:p-8">
+          <div className="grid gap-6 sm:grid-cols-3 sm:items-end">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Trip A</label>
+              <label className="editorial-kicker block">Journey A</label>
               <select
                 value={idA}
                 onChange={(e) => setIdA(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="mt-2 w-full border-b border-stone/70 bg-transparent py-2 font-serif text-xl text-forest outline-none focus:border-terracotta"
               >
                 <option value="">Select trip...</option>
                 {items.map((t) => (
@@ -73,11 +72,11 @@ export const ComparePage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Trip B</label>
+              <label className="editorial-kicker block">Journey B</label>
               <select
                 value={idB}
                 onChange={(e) => setIdB(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="mt-2 w-full border-b border-stone/70 bg-transparent py-2 font-serif text-xl text-forest outline-none focus:border-terracotta"
               >
                 <option value="">Select trip...</option>
                 {items.map((t) => (
@@ -91,13 +90,13 @@ export const ComparePage: React.FC = () => {
               type="button"
               onClick={runCompare}
               disabled={comparing}
-              className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+              className="bg-forest px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-ivory transition hover:bg-terracotta disabled:opacity-60"
             >
               {comparing ? 'Comparing...' : 'Compare'}
             </button>
           </div>
           {error && (
-            <div className="mt-4">
+            <div className="mt-5">
               <ErrorBanner message={error} />
             </div>
           )}
@@ -105,18 +104,23 @@ export const ComparePage: React.FC = () => {
       )}
 
       {result && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+        <div className="overflow-hidden border editorial-rule bg-paper">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="border-b editorial-rule bg-ivory text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-muted">
               <tr>
-                <th className="px-4 py-3">Metric</th>
-                <th className="px-4 py-3">{String(result.trip_a.title)}</th>
-                <th className="px-4 py-3">{String(result.trip_b.title)}</th>
+                <th className="px-6 py-4">Measure</th>
+                <th className="px-6 py-4 text-forest">{String(result.trip_a.title)}</th>
+                <th className="px-6 py-4 text-forest">{String(result.trip_b.title)}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y editorial-rule">
               {[
-                ['Reality Score', `${result.trip_a.score}/100`, `${result.trip_b.score}/100`, result.winners.score],
+                [
+                  'Reality Score',
+                  `${result.trip_a.score} / 100`,
+                  `${result.trip_b.score} / 100`,
+                  result.winners.score,
+                ],
                 [
                   'Est. Total Cost',
                   formatINR(Number(result.trip_a.total_estimated_inr)),
@@ -124,7 +128,7 @@ export const ComparePage: React.FC = () => {
                   result.winners.cost,
                 ],
                 [
-                  'Per Person (est.)',
+                  'Per Traveller (est.)',
                   formatINR(Number(result.trip_a.per_person_inr)),
                   formatINR(Number(result.trip_b.per_person_inr)),
                   result.winners.cost,
@@ -143,16 +147,30 @@ export const ComparePage: React.FC = () => {
                 ],
               ].map(([label, valA, valB, winner]) => (
                 <tr key={String(label)}>
-                  <td className="px-4 py-3 font-medium text-slate-700">{label}</td>
-                  <td className="px-4 py-3">
-                    <span className={winner === 'a' ? 'inline-flex items-center gap-1 font-semibold text-emerald-700' : ''}>
-                      {winner === 'a' && <Trophy className="h-3.5 w-3.5" />}
+                  <td className="px-6 py-4 text-xs uppercase tracking-[0.14em] text-stone-muted">
+                    {label}
+                  </td>
+                  <td className="px-6 py-4 font-serif text-xl text-forest">
+                    <span
+                      className={
+                        winner === 'a'
+                          ? 'inline-flex items-center gap-1.5 font-semibold text-terracotta-dark'
+                          : ''
+                      }
+                    >
+                      {winner === 'a' && <Award className="h-4 w-4" />}
                       {valA}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className={winner === 'b' ? 'inline-flex items-center gap-1 font-semibold text-emerald-700' : ''}>
-                      {winner === 'b' && <Trophy className="h-3.5 w-3.5" />}
+                  <td className="px-6 py-4 font-serif text-xl text-forest">
+                    <span
+                      className={
+                        winner === 'b'
+                          ? 'inline-flex items-center gap-1.5 font-semibold text-terracotta-dark'
+                          : ''
+                      }
+                    >
+                      {winner === 'b' && <Award className="h-4 w-4" />}
                       {valB}
                     </span>
                   </td>
@@ -160,7 +178,7 @@ export const ComparePage: React.FC = () => {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+          <p className="border-t editorial-rule bg-ivory px-6 py-3 text-[11px] italic text-stone-muted">
             {result.disclaimer}
           </p>
         </div>
